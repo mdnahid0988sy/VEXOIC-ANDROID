@@ -7,12 +7,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
 import android.widget.*;
-
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
 
 public class MainActivity extends Activity {
@@ -23,410 +19,334 @@ public class MainActivity extends Activity {
     private static final String DB_URL =
             "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
-    private final int BG = Color.rgb(9, 9, 15);
-    private final int CARD = Color.rgb(24, 24, 34);
-    private final int RED = Color.rgb(220, 30, 48);
+    private final int BG = Color.rgb(7,7,11);
+    private final int CARD = Color.rgb(24,24,32);
+    private final int RED = Color.rgb(225,20,40);
+    private final int GOLD = Color.rgb(255,185,0);
     private final int WHITE = Color.WHITE;
-    private final int MUTED = Color.rgb(165, 165, 180);
+    private final int MUTED = Color.LTGRAY;
 
     private FirebaseAuth auth;
     private DatabaseReference db;
+    private LinearLayout page;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
+    public void onCreate(Bundle b) {
+        super.onCreate(b);
         auth = FirebaseAuth.getInstance();
         db = FirebaseDatabase.getInstance(DB_URL).getReference();
 
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
-        FirebaseUser user = auth.getCurrentUser();
+        FirebaseUser u = auth.getCurrentUser();
 
-        if (user == null) login();
-        else openHome(user);
+        if (u == null) loginScreen();
+        else {
+            if (ADMIN_UID.equals(u.getUid())) {
+                loginScreen();
+            } else {
+                userDashboard(u);
+            }
+        }
     }
 
     private int dp(int n) {
         return (int)(n * getResources()
-                .getDisplayMetrics().density + 0.5f);
+                .getDisplayMetrics().density + .5f);
     }
 
-    private GradientDrawable bg(int color, int stroke) {
+    private GradientDrawable shape(int color, int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(dp(16));
+        d.setCornerRadius(dp(18));
         if (stroke != 0) d.setStroke(dp(1), stroke);
         return d;
     }
 
-    private LinearLayout layout() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        return l;
+    private void startPage(String title) {
+        page = new LinearLayout(this);
+        page.setOrientation(1);
+        page.setPadding(dp(18),dp(18),dp(18),dp(22));
+        page.setBackgroundColor(BG);
+
+        TextView h = label(title,25,WHITE);
+        page.addView(h);
+
+        ScrollView s = new ScrollView(this);
+        s.setFillViewport(true);
+        s.addView(page);
+        setContentView(s);
     }
 
-    private TextView label(String s, int size, int color) {
+    private TextView label(String value,int size,int color) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(6), dp(8), dp(6), dp(8));
-        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setTypeface(null,Typeface.BOLD);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding(dp(5),dp(8),dp(5),dp(8));
         return t;
     }
 
-    private void gap(LinearLayout l, int h) {
-        View v = new View(this);
-        l.addView(v, new LinearLayout.LayoutParams(1, dp(h)));
-    }
-
-    private Button makeButton(String title) {
-        Button b = new Button(this);
-        b.setText(title);
-        b.setTextColor(WHITE);
-        b.setTextSize(14);
-        b.setAllCaps(false);
-        b.setTypeface(null, Typeface.BOLD);
-        b.setBackground(bg(RED, RED));
-        return b;
-    }
-
-    private void addButton(LinearLayout l, Button b) {
-        l.addView(b, new LinearLayout.LayoutParams(
-                -1, dp(54)));
-    }
-
-    private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
-    }
-
-    private EditText field(String hint, boolean password) {
+    private EditText input(String hint,boolean password) {
         EditText e = new EditText(this);
         e.setHint(hint);
-        e.setSingleLine(true);
         e.setTextColor(WHITE);
         e.setHintTextColor(MUTED);
-        e.setTextSize(15);
-        e.setPadding(dp(15), 0, dp(15), 0);
-        e.setBackground(bg(CARD, MUTED));
+        e.setSingleLine(true);
+        e.setPadding(dp(14),0,dp(14),0);
+        e.setBackground(shape(CARD,0));
+        e.setInputType(password ? 129 : 33);
 
-        e.setInputType(password
-                ? 129 : 33);
-
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1,dp(54));
+        lp.topMargin = dp(10);
+        page.addView(e,lp);
         return e;
     }
 
-    private void show(LinearLayout page) {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.addView(page);
-        setContentView(scroll);
+    private Button btn(String title,int color) {
+        Button b = new Button(this);
+        b.setText(title);
+        b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
+        b.setTextSize(14);
+        b.setAllCaps(false);
+        b.setTypeface(null,Typeface.BOLD);
+        b.setBackground(shape(color,color));
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1,dp(54));
+        lp.topMargin = dp(11);
+        page.addView(b,lp);
+        return b;
     }
 
-    private LinearLayout newPage() {
-        LinearLayout p = layout();
-        p.setPadding(dp(20), dp(24), dp(20), dp(30));
-        p.setBackgroundColor(BG);
-        return p;
+    private void card(String title,String detail,int accent) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(1);
+        c.setPadding(dp(15),dp(12),dp(15),dp(12));
+        c.setBackground(shape(CARD,accent));
+
+        c.addView(label(title,18,accent));
+        c.addView(label(detail,13,WHITE));
+
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1,-2);
+        lp.topMargin = dp(12);
+        page.addView(c,lp);
     }
 
-    private void login() {
-        LinearLayout p = newPage();
-        p.setGravity(Gravity.CENTER_HORIZONTAL);
+    private void loginScreen() {
+        startPage("♛  VEXOIC");
+        page.addView(label("LIVE  •  STREAM  •  GROW",12,RED));
 
-        gap(p, 35);
-        p.addView(label("♛", 48, RED));
-        p.addView(label("VEXOIC", 34, WHITE));
-        p.addView(label("ESPORTS BROADCAST SYSTEM", 12, MUTED));
+        EditText email = input("Email address",false);
+        EditText pass = input("Password",true);
 
-        gap(p, 35);
+        Button userLogin = btn("USER LOGIN",RED);
+        userLogin.setOnClickListener(v -> {
+            String e=email.getText().toString().trim();
+            String p=pass.getText().toString();
 
-        EditText email = field("Email address", false);
-        p.addView(email, new LinearLayout.LayoutParams(-1, dp(55)));
-
-        gap(p, 12);
-
-        EditText pass = field("Password", true);
-        p.addView(pass, new LinearLayout.LayoutParams(-1, dp(55)));
-
-        gap(p, 20);
-
-        Button login = makeButton("LOGIN");
-        addButton(p, login);
-
-        login.setOnClickListener(v -> {
-            String e = email.getText().toString().trim();
-            String pw = pass.getText().toString();
-
-            if (e.isEmpty() || pw.length() < 6) {
-                toast("Enter valid email and password");
-                return;
-            }
-
-            login.setEnabled(false);
-
-            auth.signInWithEmailAndPassword(e, pw)
-                    .addOnCompleteListener(task -> {
-                        login.setEnabled(true);
-                        if (task.isSuccessful()) {
-                            openHome(auth.getCurrentUser());
+            auth.signInWithEmailAndPassword(e,p)
+                .addOnCompleteListener(task -> {
+                    if(task.isSuccessful()) {
+                        FirebaseUser u=auth.getCurrentUser();
+                        if(u != null &&
+                           ADMIN_UID.equals(u.getUid())) {
+                            auth.signOut();
+                            toast("Admin Login ব্যবহার করো");
                         } else {
-                            toast("Login failed");
+                            userDashboard(u);
                         }
-                    });
+                    } else toast("Login failed");
+                });
         });
 
-        gap(p, 12);
-
-        Button create = makeButton("CREATE ACCOUNT");
-        create.setBackground(bg(CARD, RED));
-        addButton(p, create);
-
+        Button create = btn("CREATE USER ACCOUNT",CARD);
         create.setOnClickListener(v -> {
-            String e = email.getText().toString().trim();
-            String pw = pass.getText().toString();
+            String e=email.getText().toString().trim();
+            String p=pass.getText().toString();
 
-            if (e.isEmpty() || pw.length() < 6) {
-                toast("Enter email and password");
+            if(e.isEmpty() || p.length()<6) {
+                toast("Email ও ৬ অক্ষরের Password দাও");
                 return;
             }
 
-            create.setEnabled(false);
-
-            auth.createUserWithEmailAndPassword(e, pw)
-                    .addOnCompleteListener(task -> {
-                        create.setEnabled(true);
-
-                        if (task.isSuccessful()) {
-                            FirebaseUser u = auth.getCurrentUser();
-                            if (u != null) saveProfile(u);
-                            openHome(u);
-                        } else {
-                            toast("Account creation failed");
+            auth.createUserWithEmailAndPassword(e,p)
+                .addOnCompleteListener(task -> {
+                    if(task.isSuccessful()) {
+                        FirebaseUser u=auth.getCurrentUser();
+                        if(u!=null) {
+                            db.child("users").child(u.getUid())
+                                .child("email").setValue(u.getEmail());
+                            userDashboard(u);
                         }
-                    });
+                    } else toast("Account তৈরি হয়নি");
+                });
         });
 
-        gap(p, 25);
-        p.addView(label("POWERED BY VEXOIC", 11, MUTED));
+        card("ADMIN ACCESS",
+             "Administrator-এর জন্য আলাদা Login",GOLD);
 
-        show(p);
+        Button admin = btn("ADMIN LOGIN",GOLD);
+        admin.setOnClickListener(v -> adminLogin(email,pass));
     }
 
-    private void saveProfile(FirebaseUser user) {
-        if (user == null) return;
+    private void adminLogin(EditText email,EditText pass) {
+        String e=email.getText().toString().trim();
+        String p=pass.getText().toString();
 
-        String uid = user.getUid();
-
-        db.child("users").child(uid).child("email")
-                .setValue(user.getEmail());
-
-        db.child("users").child(uid).child("createdAt")
-                .setValue(ServerValue.TIMESTAMP);
-    }
-
-    private void openHome(FirebaseUser user) {
-        if (user == null) {
-            login();
+        if(e.isEmpty() || p.isEmpty()) {
+            toast("Admin Email ও Password দাও");
             return;
         }
 
-        saveProfile(user);
+        auth.signInWithEmailAndPassword(e,p)
+            .addOnCompleteListener(task -> {
+                if(task.isSuccessful()) {
+                    FirebaseUser u=auth.getCurrentUser();
 
-        if (ADMIN_UID.equals(user.getUid())) {
-            adminPanel(user);
-        } else {
-            userPanel(user);
-        }
+                    if(u!=null &&
+                       ADMIN_UID.equals(u.getUid())) {
+                        adminDashboard(u);
+                    } else {
+                        auth.signOut();
+                        toast("তুমি Admin নও");
+                    }
+                } else toast("Admin Login failed");
+            });
     }
 
-    private void card(LinearLayout p, String title, String detail) {
-        LinearLayout c = layout();
-        c.setPadding(dp(14), dp(12), dp(14), dp(12));
-        c.setBackground(bg(CARD, Color.rgb(65,65,78)));
+    private void userDashboard(FirebaseUser u) {
+        if(u==null) return;
 
-        c.addView(label(title, 17, RED));
-        c.addView(label(detail, 13, WHITE));
+        startPage("♛  VEXOIC");
+        page.addView(label("LIVE  •  STREAM  •  GROW",12,RED));
 
-        LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = dp(12);
-        p.addView(c, lp);
-    }
+        card("WELCOME BACK",
+             u.getEmail()==null?"VEXOIC USER":u.getEmail(),RED);
 
-    private void userPanel(FirebaseUser user) {
-        LinearLayout p = newPage();
+        LinearLayout live = new LinearLayout(this);
+        live.setOrientation(1);
+        live.setPadding(dp(16),dp(14),dp(16),dp(14));
+        live.setBackground(shape(Color.rgb(35,8,13),RED));
 
-        p.addView(label("♛ VEXOIC", 29, WHITE));
-        p.addView(label("USER COMMAND CENTER", 12, RED));
+        live.addView(label("● LIVE STUDIO",13,RED));
+        live.addView(label("START BROADCASTING",23,WHITE));
+        live.addView(label("Your personal broadcast studio",14,MUTED));
 
-        gap(p, 18);
+        Button start=btn("GO LIVE NOW",RED);
+        live.addView(start);
+        start.setOnClickListener(v -> broadcastStudio());
 
-        card(p, "WELCOME",
-                user.getEmail() == null ? "VEXOIC User" : user.getEmail());
+        page.addView(live);
 
-        card(p, "MEMBERSHIP",
-                "Checking your membership status...");
+        card("♛ GO PREMIUM",
+             "7 Days ৳160  |  30 Days ৳300",GOLD);
 
-        gap(p, 10);
-
-        Button broadcast = makeButton("START BROADCAST");
-        addButton(p, broadcast);
-
-        broadcast.setOnClickListener(v ->
-                toast("Live streaming service is not connected yet"));
-
-        gap(p, 12);
-
-        Button premium = makeButton("BUY PREMIUM");
-        premium.setBackground(bg(CARD, RED));
-        addButton(p, premium);
-
+        Button premium=btn("BUY PREMIUM",GOLD);
         premium.setOnClickListener(v -> premiumPage());
 
-        gap(p, 12);
-
-        Button history = makeButton("BROADCAST HISTORY");
-        history.setBackground(bg(CARD, RED));
-        addButton(p, history);
-
+        Button history=btn("BROADCAST HISTORY",CARD);
         history.setOnClickListener(v ->
-                toast("No broadcast history available yet"));
+                toast("History পরে যুক্ত হবে"));
 
-        gap(p, 12);
+        Button settings=btn("SETTINGS",CARD);
+        settings.setOnClickListener(v ->
+                toast("Account: "+u.getEmail()));
 
-        Button logout = makeButton("LOG OUT");
-        addButton(p, logout);
-
+        Button logout=btn("LOG OUT",RED);
         logout.setOnClickListener(v -> {
             auth.signOut();
-            login();
+            loginScreen();
+        });
+    }
+
+    private void adminDashboard(FirebaseUser u) {
+        startPage("♛  VEXOIC ADMIN");
+
+        card("ADMIN CONTROL CENTER",
+             u.getEmail(),GOLD);
+
+        card("PREMIUM PLANS",
+             "7 Days ৳160 | 30 Days ৳300",GOLD);
+
+        TextView count=label("TOTAL USERS: Loading...",16,WHITE);
+        page.addView(count);
+
+        db.child("users").get()
+            .addOnSuccessListener(s ->
+                count.setText("TOTAL USERS: "+s.getChildrenCount()));
+
+        Button broadcast=btn("ADMIN BROADCAST STUDIO",RED);
+        broadcast.setOnClickListener(v -> broadcastStudio());
+
+        Button users=btn("VIEW USER LIST",CARD);
+        users.setOnClickListener(v -> {
+            db.child("users").get().addOnSuccessListener(s -> {
+                StringBuilder list=new StringBuilder();
+                for(DataSnapshot c:s.getChildren()) {
+                    String mail=c.child("email").getValue(String.class);
+                    list.append(mail==null?"Unknown":mail).append("\\n");
+                }
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("VEXOIC USERS")
+                    .setMessage(list.toString())
+                    .setPositiveButton("OK",null).show();
+            });
         });
 
-        show(p);
+        Button out=btn("ADMIN LOG OUT",RED);
+        out.setOnClickListener(v -> {
+            auth.signOut();
+            loginScreen();
+        });
+    }
+
+    private void broadcastStudio() {
+        startPage("VEXOIC BROADCAST STUDIO");
+
+        card("STREAM STATUS",
+             "Not connected — streaming service required",RED);
+
+        card("BROADCAST SETUP",
+             "Camera and microphone streaming will be connected after selecting a streaming provider.",GOLD);
+
+        Button start=btn("START LIVE",RED);
+        start.setOnClickListener(v ->
+            toast("Streaming SDK এখনো যুক্ত করা হয়নি"));
+
+        Button stop=btn("STOP LIVE",CARD);
+        stop.setOnClickListener(v ->
+            toast("কোনো লাইভ স্ট্রিম চালু নেই"));
+
+        Button back=btn("BACK TO DASHBOARD",CARD);
+        back.setOnClickListener(v -> {
+            FirebaseUser u=auth.getCurrentUser();
+            if(u!=null && ADMIN_UID.equals(u.getUid()))
+                adminDashboard(u);
+            else userDashboard(u);
+        });
     }
 
     private void premiumPage() {
-        LinearLayout p = newPage();
+        startPage("VEXOIC PREMIUM");
 
-        p.addView(label("VEXOIC PREMIUM", 27, WHITE));
-        p.addView(label("UNLOCK YOUR BROADCAST EXPERIENCE",
-                12, RED));
+        card("7 DAYS PREMIUM","৳160 / 7 Days",GOLD);
+        card("30 DAYS PREMIUM","৳300 / 30 Days",GOLD);
+        card("FREE TRIAL","2 Days - First time only",RED);
 
-        gap(p, 22);
+        card("ACTIVATION",
+             "Payment verification-এর পর Admin Premium চালু করবেন।",MUTED);
 
-        card(p, "7 DAYS PREMIUM", "৳160 / 7 Days");
-
-        card(p, "30 DAYS PREMIUM", "৳300 / 30 Days");
-
-        card(p, "FREE TRIAL", "2 Days - First time only");
-
-        gap(p, 12);
-
-        p.addView(label(
-                "Premium activation requires payment verification by the administrator.",
-                13, MUTED));
-
-        Button back = makeButton("BACK TO DASHBOARD");
-        addButton(p, back);
-
+        Button back=btn("BACK",RED);
         back.setOnClickListener(v ->
-                openHome(auth.getCurrentUser()));
-
-        show(p);
+            userDashboard(auth.getCurrentUser()));
     }
 
-    private void adminPanel(FirebaseUser user) {
-        LinearLayout p = newPage();
-
-        p.addView(label("♛ VEXOIC", 30, WHITE));
-        p.addView(label("ADMIN CONTROL CENTER", 15, RED));
-
-        gap(p, 18);
-
-        card(p, "ADMIN ACCOUNT",
-                user.getEmail() == null ? "Administrator" : user.getEmail());
-
-        card(p, "PREMIUM PLANS",
-                "7 Days: ৳160\n30 Days: ৳300");
-
-        TextView count = label("TOTAL USERS: Loading...", 17, WHITE);
-        p.addView(count);
-
-        db.child("users").get()
-                .addOnSuccessListener(s ->
-                        count.setText("TOTAL USERS: " +
-                                s.getChildrenCount()))
-                .addOnFailureListener(e ->
-                        count.setText("USER COUNT UNAVAILABLE"));
-
-        gap(p, 15);
-
-        Button users = makeButton("VIEW USER LIST");
-        addButton(p, users);
-
-        users.setOnClickListener(v -> loadUsers(p));
-
-        gap(p, 12);
-
-        Button refresh = makeButton("REFRESH DASHBOARD");
-        refresh.setBackground(bg(CARD, RED));
-        addButton(p, refresh);
-
-        refresh.setOnClickListener(v -> {
-            count.setText("TOTAL USERS: Loading...");
-            db.child("users").get()
-                    .addOnSuccessListener(s ->
-                            count.setText("TOTAL USERS: " +
-                                    s.getChildrenCount()))
-                    .addOnFailureListener(e ->
-                            toast("Database error"));
-        });
-
-        gap(p, 12);
-
-        Button logout = makeButton("LOG OUT");
-        addButton(p, logout);
-
-        logout.setOnClickListener(v -> {
-            auth.signOut();
-            login();
-        });
-
-        show(p);
-    }
-
-    private void loadUsers(LinearLayout p) {
-        db.child("users").get()
-                .addOnSuccessListener(snapshot -> {
-                    StringBuilder result = new StringBuilder();
-
-                    for (DataSnapshot child :
-                            snapshot.getChildren()) {
-
-                        String email = child.child("email")
-                                .getValue(String.class);
-
-                        result.append("\n")
-                                .append(email == null
-                                        ? "Unknown user" : email)
-                                .append("\n");
-                    }
-
-                    if (result.length() == 0) {
-                        result.append("No users found");
-                    }
-
-                    TextView list = label(
-                            result.toString(), 14, WHITE);
-                    list.setBackground(bg(CARD, RED));
-                    p.addView(list);
-                    toast("User list loaded");
-                })
-                .addOnFailureListener(e ->
-                        toast("Unable to load users"));
+    private void toast(String s) {
+        Toast.makeText(this,s,Toast.LENGTH_SHORT).show();
     }
 }
