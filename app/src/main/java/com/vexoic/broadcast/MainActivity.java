@@ -10,8 +10,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.widget.*;
 import android.text.*;
+
 import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
+
 import java.util.*;
 
 public class MainActivity extends Activity {
@@ -36,8 +38,7 @@ public class MainActivity extends Activity {
     private LinearLayout page, teamList;
     private TextView status;
 
-    private final ArrayList<Team> teams =
-        new ArrayList<>();
+    private final ArrayList<Team> teams = new ArrayList<>();
 
     static class Team {
         String name = "";
@@ -51,8 +52,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
 
         auth = FirebaseAuth.getInstance();
-        db = FirebaseDatabase.getInstance(DB_URL)
-            .getReference();
+        db = FirebaseDatabase.getInstance(DB_URL).getReference();
 
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -78,8 +78,7 @@ public class MainActivity extends Activity {
         d.setColor(color);
         d.setCornerRadius(dp(15));
 
-        if (stroke != 0)
-            d.setStroke(dp(1), stroke);
+        if (stroke != 0) d.setStroke(dp(1), stroke);
 
         return d;
     }
@@ -184,6 +183,27 @@ public class MainActivity extends Activity {
         Toast.makeText(this,s,Toast.LENGTH_SHORT).show();
     }
 
+    // APK INSTALL BUTTON
+
+    private void addInstallButton() {
+        Button install = button(
+            "⬇ DOWNLOAD & INSTALL APP",GOLD,page);
+
+        install.setOnClickListener(v -> {
+            try {
+                Intent intent = new Intent(
+                    Intent.ACTION_VIEW,
+                    android.net.Uri.parse(
+                        "https://github.com/mdnahid0988sy/VEXOIC-ANDROID/releases/latest/download/app-debug.apk"
+                    )
+                );
+                startActivity(intent);
+            } catch (Exception e) {
+                toast("APK download link খুলতে সমস্যা হয়েছে");
+            }
+        });
+    }
+
     private void loginScreen() {
         startPage("♛ VEXOIC");
 
@@ -276,6 +296,8 @@ public class MainActivity extends Activity {
     private void userDashboard(FirebaseUser u) {
         startPage("♛ VEXOIC");
 
+        addInstallButton();
+
         card("WELCOME BACK",
             u == null ? "USER" : u.getEmail(),RED);
 
@@ -297,6 +319,8 @@ public class MainActivity extends Activity {
 
     private void adminDashboard() {
         startPage("♛ VEXOIC ADMIN");
+
+        addInstallButton();
 
         card("ADMIN CONTROL CENTER",
             "Tournament Broadcast Management",GOLD);
@@ -324,7 +348,7 @@ public class MainActivity extends Activity {
         page.addView(status);
 
         Button game = button(
-            "OPEN FREE FIRE MAX",GOLD,page);
+            "OPEN FREE FIRE",GOLD,page);
 
         game.setOnClickListener(v ->
             openFreeFireBesideStudio());
@@ -596,15 +620,17 @@ public class MainActivity extends Activity {
                     "Save failed: "+e.getMessage()));
     }
 
+    // NORMAL FREE FIRE - NOT FREE FIRE MAX
+
     private void openFreeFireBesideStudio() {
         try {
             Intent launch =
                 getPackageManager()
                     .getLaunchIntentForPackage(
-                        "com.dts.freefiremax");
+                        "com.dts.freefireth");
 
             if (launch == null) {
-                toast("Free Fire MAX পাওয়া যায়নি");
+                toast("Normal Free Fire পাওয়া যায়নি");
                 return;
             }
 
@@ -622,7 +648,7 @@ public class MainActivity extends Activity {
                 "Recent Apps থেকে Split Screen নির্বাচন করো");
 
         } catch (Exception e) {
-            toast("Game open failed");
+            toast("Free Fire open failed");
         }
     }
 
