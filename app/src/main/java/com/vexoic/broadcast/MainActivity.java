@@ -3,6 +3,7 @@ package com.vexoic.broadcast;
 
 import android.app.*;
 import android.os.*;
+import android.content.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -31,10 +32,12 @@ public class MainActivity extends Activity {
 
     private FirebaseAuth auth;
     private DatabaseReference db;
+
     private LinearLayout page, teamList;
     private TextView status;
 
-    private final ArrayList<Team> teams = new ArrayList<>();
+    private final ArrayList<Team> teams =
+        new ArrayList<>();
 
     static class Team {
         String name = "";
@@ -48,15 +51,18 @@ public class MainActivity extends Activity {
         super.onCreate(b);
 
         auth = FirebaseAuth.getInstance();
-        db = FirebaseDatabase.getInstance(DB_URL).getReference();
+        db = FirebaseDatabase.getInstance(DB_URL)
+            .getReference();
 
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
         FirebaseUser u = auth.getCurrentUser();
 
-        if (u == null || ADMIN_UID.equals(u.getUid())) {
+        if (u == null) {
             loginScreen();
+        } else if (ADMIN_UID.equals(u.getUid())) {
+            adminDashboard();
         } else {
             userDashboard(u);
         }
@@ -71,7 +77,10 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(15));
-        if (stroke != 0) d.setStroke(dp(1), stroke);
+
+        if (stroke != 0)
+            d.setStroke(dp(1), stroke);
+
         return d;
     }
 
@@ -80,11 +89,13 @@ public class MainActivity extends Activity {
         page.setOrientation(1);
         page.setPadding(dp(15),dp(15),dp(15),dp(25));
         page.setBackgroundColor(BG);
+
         page.addView(label(title,23,WHITE));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.addView(page);
+
         setContentView(scroll);
     }
 
@@ -98,7 +109,7 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private EditText input(String hint,boolean password) {
+    private EditText input(String hint, boolean password) {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setTextColor(WHITE);
@@ -109,8 +120,10 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams lp =
             new LinearLayout.LayoutParams(-1,dp(50));
+
         lp.topMargin = dp(8);
         page.addView(e,lp);
+
         return e;
     }
 
@@ -126,8 +139,28 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams lp =
             new LinearLayout.LayoutParams(-1,dp(48));
+
         lp.topMargin = dp(8);
         parent.addView(b,lp);
+
+        return b;
+    }
+
+    private Button smallButton(String title,int color,
+                               LinearLayout parent) {
+        Button b = new Button(this);
+        b.setText(title);
+        b.setTextSize(10);
+        b.setAllCaps(false);
+        b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
+        b.setBackground(shape(color,color));
+
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(0,dp(44),1);
+
+        lp.setMargins(dp(3),dp(3),dp(3),dp(3));
+        parent.addView(b,lp);
+
         return b;
     }
 
@@ -136,11 +169,13 @@ public class MainActivity extends Activity {
         c.setOrientation(1);
         c.setPadding(dp(12),dp(10),dp(12),dp(10));
         c.setBackground(shape(CARD,accent));
+
         c.addView(label(title,16,accent));
         c.addView(label(detail,13,WHITE));
 
         LinearLayout.LayoutParams lp =
             new LinearLayout.LayoutParams(-1,-2);
+
         lp.topMargin = dp(10);
         page.addView(c,lp);
     }
@@ -158,22 +193,31 @@ public class MainActivity extends Activity {
         EditText pass = input("Password",true);
 
         Button user = button("USER LOGIN",RED,page);
+
         user.setOnClickListener(v ->
             auth.signInWithEmailAndPassword(
                 email.getText().toString().trim(),
                 pass.getText().toString()
             ).addOnCompleteListener(task -> {
+
                 if (task.isSuccessful()) {
                     FirebaseUser u = auth.getCurrentUser();
+
                     if (u != null && ADMIN_UID.equals(u.getUid())) {
                         auth.signOut();
                         toast("Admin Login ব্যবহার করো");
-                    } else userDashboard(u);
-                } else toast("Login failed");
+                    } else {
+                        userDashboard(u);
+                    }
+
+                } else {
+                    toast("Login failed");
+                }
             })
         );
 
         Button create = button("CREATE ACCOUNT",CARD,page);
+
         create.setOnClickListener(v -> {
             String e = email.getText().toString().trim();
             String p = pass.getText().toString();
@@ -185,50 +229,66 @@ public class MainActivity extends Activity {
 
             auth.createUserWithEmailAndPassword(e,p)
                 .addOnCompleteListener(task -> {
+
                     if (task.isSuccessful()) {
                         FirebaseUser u = auth.getCurrentUser();
+
                         if (u != null) {
-                            db.child("users").child(u.getUid())
-                                .child("email").setValue(u.getEmail());
+                            db.child("users")
+                                .child(u.getUid())
+                                .child("email")
+                                .setValue(u.getEmail());
+
                             userDashboard(u);
                         }
-                    } else toast("Account তৈরি হয়নি");
+
+                    } else {
+                        toast("Account তৈরি হয়নি");
+                    }
                 });
         });
 
         card("ADMIN ACCESS","Administrator Login",GOLD);
 
         Button admin = button("ADMIN LOGIN",GOLD,page);
-        admin.setOnClickListener(v -> {
+
+        admin.setOnClickListener(v ->
             auth.signInWithEmailAndPassword(
                 email.getText().toString().trim(),
                 pass.getText().toString()
             ).addOnCompleteListener(task -> {
+
                 FirebaseUser u = auth.getCurrentUser();
+
                 if (task.isSuccessful() && u != null
                     && ADMIN_UID.equals(u.getUid())) {
+
                     adminDashboard();
+
                 } else {
                     auth.signOut();
                     toast("Admin Login failed");
                 }
-            });
-        });
+            })
+        );
     }
 
     private void userDashboard(FirebaseUser u) {
         startPage("♛ VEXOIC");
+
         card("WELCOME BACK",
             u == null ? "USER" : u.getEmail(),RED);
 
         Button studio = button(
             "OPEN BROADCAST STUDIO",RED,page);
+
         studio.setOnClickListener(v -> broadcastStudio());
 
         Button premium = button("BUY PREMIUM",GOLD,page);
         premium.setOnClickListener(v -> premiumPage());
 
         Button logout = button("LOG OUT",CARD,page);
+
         logout.setOnClickListener(v -> {
             auth.signOut();
             loginScreen();
@@ -243,9 +303,11 @@ public class MainActivity extends Activity {
 
         Button studio = button(
             "OPEN BROADCAST STUDIO",RED,page);
+
         studio.setOnClickListener(v -> broadcastStudio());
 
         Button logout = button("ADMIN LOG OUT",CARD,page);
+
         logout.setOnClickListener(v -> {
             auth.signOut();
             loginScreen();
@@ -261,6 +323,12 @@ public class MainActivity extends Activity {
         status = label("Loading teams...",13,WHITE);
         page.addView(status);
 
+        Button game = button(
+            "OPEN FREE FIRE MAX",GOLD,page);
+
+        game.setOnClickListener(v ->
+            openFreeFireBesideStudio());
+
         teamList = new LinearLayout(this);
         teamList.setOrientation(1);
         page.addView(teamList);
@@ -269,24 +337,29 @@ public class MainActivity extends Activity {
             "SAVE & UPDATE LIVE",RED,page);
 
         Button back = button("BACK",CARD,page);
+
         back.setOnClickListener(v -> {
             FirebaseUser u = auth.getCurrentUser();
+
             if (u != null && ADMIN_UID.equals(u.getUid()))
                 adminDashboard();
-            else userDashboard(u);
+            else
+                userDashboard(u);
         });
 
         db.child(PATH).child("teams")
             .addListenerForSingleValueEvent(
             new ValueEventListener() {
+
                 @Override
                 public void onDataChange(DataSnapshot snap) {
                     teams.clear();
 
                     for (int i=0;i<12;i++) {
                         Team t = new Team();
-                        DataSnapshot x = snap.child(
-                            String.valueOf(i));
+
+                        DataSnapshot x =
+                            snap.child(String.valueOf(i));
 
                         String name = x.child("name")
                             .getValue(String.class);
@@ -296,14 +369,17 @@ public class MainActivity extends Activity {
 
                         String logo = x.child("logo")
                             .getValue(String.class);
+
                         t.logo = logo == null ? "" : logo;
 
                         Long k = x.child("kills")
                             .getValue(Long.class);
+
                         t.kills = k == null ? 0 : k.intValue();
 
                         Boolean e = x.child("eliminated")
                             .getValue(Boolean.class);
+
                         t.eliminated = e != null && e;
 
                         teams.add(t);
@@ -315,7 +391,8 @@ public class MainActivity extends Activity {
 
                 @Override
                 public void onCancelled(DatabaseError e) {
-                    status.setText("Database Error: "+e.getMessage());
+                    status.setText(
+                        "Database Error: "+e.getMessage());
                 }
             });
 
@@ -332,18 +409,24 @@ public class MainActivity extends Activity {
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(1);
             box.setPadding(dp(10),dp(8),dp(10),dp(8));
+
             box.setBackground(shape(
                 CARD,t.eliminated ? RED : GOLD));
 
             LinearLayout.LayoutParams bp =
                 new LinearLayout.LayoutParams(-1,-2);
+
             bp.topMargin = dp(8);
             teamList.addView(box,bp);
+
+            TextView heading =
+                label("TEAM "+(i+1),14,GOLD);
+
+            box.addView(heading);
 
             EditText name = new EditText(this);
             name.setText(t.name);
             name.setTextColor(WHITE);
-            name.setHintTextColor(Color.LTGRAY);
             name.setHint("Team Name");
             name.setSingleLine(true);
             name.setBackground(shape(BG,0));
@@ -352,10 +435,12 @@ public class MainActivity extends Activity {
             name.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(
                     CharSequence s,int a,int c,int f) {}
+
                 public void onTextChanged(
                     CharSequence s,int a,int before,int count) {
                     teams.get(index).name=s.toString();
                 }
+
                 public void afterTextChanged(Editable e) {}
             });
 
@@ -363,7 +448,6 @@ public class MainActivity extends Activity {
             logo.setText(t.logo);
             logo.setHint("Team Logo HTTPS URL");
             logo.setTextColor(WHITE);
-            logo.setHintTextColor(Color.LTGRAY);
             logo.setSingleLine(true);
             logo.setBackground(shape(BG,0));
             box.addView(logo);
@@ -371,17 +455,20 @@ public class MainActivity extends Activity {
             logo.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(
                     CharSequence s,int a,int c,int f) {}
+
                 public void onTextChanged(
                     CharSequence s,int a,int before,int count) {
                     teams.get(index).logo=s.toString();
                 }
+
                 public void afterTextChanged(Editable e) {}
             });
 
             TextView count = label(
                 "KILLS: "+t.kills+
-                (t.eliminated ? "   • ELIMINATED" : ""),
+                (t.eliminated ? " • ELIMINATED" : ""),
                 15,t.eliminated ? RED : GOLD);
+
             box.addView(count);
 
             LinearLayout actions = new LinearLayout(this);
@@ -390,6 +477,7 @@ public class MainActivity extends Activity {
 
             Button minus = smallButton("−",CARD,actions);
             Button plus = smallButton("+ KILL",GOLD,actions);
+
             Button elim = smallButton(
                 t.eliminated ? "REACTIVATE" : "ELIMINATED",
                 t.eliminated ? CARD : RED,actions);
@@ -397,18 +485,21 @@ public class MainActivity extends Activity {
             minus.setOnClickListener(v -> {
                 if (teams.get(index).kills > 0)
                     teams.get(index).kills--;
+
                 updateCount(count,index);
             });
 
             plus.setOnClickListener(v -> {
                 if (!teams.get(index).eliminated)
                     teams.get(index).kills++;
+
                 updateCount(count,index);
             });
 
             elim.setOnClickListener(v -> {
                 Team x = teams.get(index);
                 x.eliminated = !x.eliminated;
+
                 updateCount(count,index);
 
                 elim.setText(x.eliminated
@@ -426,42 +517,34 @@ public class MainActivity extends Activity {
 
     private void updateCount(TextView view,int index) {
         Team t = teams.get(index);
+
         view.setText("KILLS: "+t.kills+
-            (t.eliminated ? "   • ELIMINATED" : ""));
-    }
-
-    private Button smallButton(
-        String text,int color,LinearLayout parent) {
-
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextSize(10);
-        b.setAllCaps(false);
-        b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
-        b.setBackground(shape(color,color));
-
-        LinearLayout.LayoutParams lp =
-            new LinearLayout.LayoutParams(0,dp(44),1);
-        lp.setMargins(dp(3),dp(3),dp(3),dp(3));
-        parent.addView(b,lp);
-        return b;
+            (t.eliminated ? " • ELIMINATED" : ""));
     }
 
     private void showElimination(String team) {
         TextView view = new TextView(this);
-        view.setText("✦  "+team.toUpperCase(Locale.ROOT)
-            +"  ✦\n\nELIMINATED");
+
+        view.setText(
+            "✦ "+team.toUpperCase(Locale.ROOT)+
+            " ✦\n\nELIMINATED");
+
         view.setTextColor(WHITE);
         view.setTextSize(23);
         view.setGravity(Gravity.CENTER);
         view.setTypeface(null,Typeface.BOLD);
-        view.setPadding(dp(20),dp(35),dp(20),dp(35));
+
+        view.setPadding(
+            dp(20),dp(35),dp(20),dp(35));
+
         view.setBackground(shape(
             Color.rgb(75,8,24),GOLD));
 
         AlertDialog dialog =
             new AlertDialog.Builder(this)
-                .setView(view).create();
+                .setView(view)
+                .create();
+
         dialog.show();
 
         view.setScaleX(.3f);
@@ -469,15 +552,26 @@ public class MainActivity extends Activity {
         view.setAlpha(0f);
 
         view.animate()
-            .scaleX(1f).scaleY(1f).alpha(1f)
-            .setDuration(500).start();
+            .scaleX(1f)
+            .scaleY(1f)
+            .alpha(1f)
+            .setDuration(500)
+            .start();
 
         view.postDelayed(() -> {
-            if (dialog.isShowing()) dialog.dismiss();
+            if (dialog.isShowing())
+                dialog.dismiss();
         },5000);
     }
 
     private void saveTeams() {
+        FirebaseUser u = auth.getCurrentUser();
+
+        if (u == null || !ADMIN_UID.equals(u.getUid())) {
+            toast("Admin access required");
+            return;
+        }
+
         status.setText("Saving...");
 
         ArrayList<Map<String,Object>> data =
@@ -485,10 +579,12 @@ public class MainActivity extends Activity {
 
         for (Team t:teams) {
             Map<String,Object> item = new HashMap<>();
+
             item.put("name",t.name);
             item.put("logo",t.logo);
             item.put("kills",t.kills);
             item.put("eliminated",t.eliminated);
+
             data.add(item);
         }
 
@@ -496,15 +592,51 @@ public class MainActivity extends Activity {
             .addOnSuccessListener(v ->
                 status.setText("Saved successfully!"))
             .addOnFailureListener(e ->
-                status.setText("Save failed: "+e.getMessage()));
+                status.setText(
+                    "Save failed: "+e.getMessage()));
+    }
+
+    private void openFreeFireBesideStudio() {
+        try {
+            Intent launch =
+                getPackageManager()
+                    .getLaunchIntentForPackage(
+                        "com.dts.freefiremax");
+
+            if (launch == null) {
+                toast("Free Fire MAX পাওয়া যায়নি");
+                return;
+            }
+
+            launch.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            if (Build.VERSION.SDK_INT >= 24) {
+                launch.addFlags(
+                    Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+            }
+
+            startActivity(launch);
+
+            toast(
+                "Recent Apps থেকে Split Screen নির্বাচন করো");
+
+        } catch (Exception e) {
+            toast("Game open failed");
+        }
     }
 
     private void premiumPage() {
         startPage("VEXOIC PREMIUM");
-        card("7 DAYS PREMIUM","৳160 / 7 Days",GOLD);
-        card("30 DAYS PREMIUM","৳300 / 30 Days",GOLD);
+
+        card("7 DAYS PREMIUM",
+            "৳160 / 7 Days",GOLD);
+
+        card("30 DAYS PREMIUM",
+            "৳300 / 30 Days",GOLD);
 
         Button back = button("BACK",CARD,page);
+
         back.setOnClickListener(v ->
             userDashboard(auth.getCurrentUser()));
     }
