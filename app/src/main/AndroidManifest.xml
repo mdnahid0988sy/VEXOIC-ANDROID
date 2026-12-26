@@ -6,6 +6,8 @@
     <application
         android:allowBackup="false"
         android:label="VEXOIC"
+        android:icon="@drawable/vexoic_logo"
+        android:roundIcon="@drawable/vexoic_logo"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
 
@@ -21,5 +23,4 @@
         </activity>
 
     </application>
-
 </manifest>
