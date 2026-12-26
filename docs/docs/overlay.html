@@ -1,0 +1,291 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEXOIC LIVE OVERLAY</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:transparent;
+ color:white;
+ font-family:Arial,sans-serif;
+ overflow:hidden;
+}
+#overlay{
+ width:100%;
+ padding:12px;
+}
+.header{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ background:linear-gradient(90deg,#16060b,#360b16,#100b10);
+ border:1px solid #e32643;
+ padding:12px;
+ border-radius:10px;
+ margin-bottom:10px;
+}
+.brand{
+ font-size:22px;
+ font-weight:900;
+ letter-spacing:2px;
+}
+.live{
+ color:#ff354f;
+ font-weight:bold;
+}
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:8px;
+}
+.team{
+ min-height:65px;
+ display:flex;
+ align-items:center;
+ gap:9px;
+ padding:9px;
+ border:1px solid #49404a;
+ border-radius:9px;
+ background:rgba(10,10,16,.94);
+}
+.logo{
+ width:38px;
+ height:38px;
+ border-radius:7px;
+ object-fit:contain;
+ background:#25212a;
+}
+.info{
+ flex:1;
+ min-width:0;
+}
+.name{
+ font-weight:bold;
+ font-size:14px;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+.state{
+ font-size:10px;
+ color:#bdb6c0;
+ margin-top:4px;
+}
+.kills{
+ font-size:19px;
+ font-weight:900;
+ color:#ffca40;
+}
+.eliminated{
+ border-color:#ff304e;
+ background:rgba(75,5,20,.96);
+}
+.eliminated .name{
+ color:#ff5269;
+}
+.footer{
+ margin-top:10px;
+ padding:9px;
+ text-align:center;
+ background:rgba(12,10,15,.95);
+ border:1px solid #7e2336;
+ border-radius:8px;
+ font-size:11px;
+ letter-spacing:2px;
+}
+#banner{
+ position:fixed;
+ inset:0;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ background:rgba(0,0,0,.83);
+ z-index:10;
+}
+.bannerBox{
+ text-align:center;
+ padding:35px 45px;
+ background:linear-gradient(135deg,#420b18,#100a10);
+ border:2px solid #ffca40;
+ border-radius:18px;
+ box-shadow:0 0 35px #ff263f;
+ animation:pop .5s ease;
+}
+.bannerBox h1{
+ font-size:30px;
+ margin:0 0 15px;
+}
+.bannerBox p{
+ color:#ff5269;
+ font-size:22px;
+ font-weight:bold;
+ margin:0;
+}
+@keyframes pop{
+ from{transform:scale(.3);opacity:0}
+ to{transform:scale(1);opacity:1}
+}
+</style>
+</head>
+
+<body>
+
+<div id="overlay">
+
+ <div class="header">
+  <div class="brand">♛ VEXOIC</div>
+  <div class="live">● LIVE MATCH</div>
+ </div>
+
+ <div class="grid" id="teams">
+  <div>Loading teams...</div>
+ </div>
+
+ <div class="footer">
+  VEXOIC ESPORTS • OFFICIAL LIVE BROADCAST
+ </div>
+
+</div>
+
+<div id="banner">
+ <div class="bannerBox">
+  <h1 id="eliminatedName">TEAM</h1>
+  <p>ELIMINATED</p>
+ </div>
+</div>
+
+<script type="module">
+import { initializeApp }
+ from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+ getDatabase,
+ ref,
+ onValue
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+ apiKey: "PASTE_YOUR_FIREBASE_API_KEY",
+ authDomain: "vexoic-d3960.firebaseapp.com",
+ databaseURL: "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId: "vexoic-d3960",
+ storageBucket: "vexoic-d3960.firebasestorage.app",
+ messagingSenderId: "986185944484",
+ appId: "1:986185944484:android:e175363cd5db336152853f3"
+};
+
+const app = initializeApp(firebaseConfig);
+const database = getDatabase(app);
+
+const teamsRef = ref(database,"broadcast/state/teams");
+
+const container = document.getElementById("teams");
+const banner = document.getElementById("banner");
+const eliminatedName = document.getElementById("eliminatedName");
+
+let previous = {};
+let bannerTimer = null;
+
+function safeText(value){
+ return String(value ?? "").replace(
+  /[&<>"']/g,
+  char => ({
+   "&":"&amp;",
+   "<":"&lt;",
+   ">":"&gt;",
+   '"':"&quot;",
+   "'":"&#39;"
+  })[char]
+ );
+}
+
+function showElimination(name){
+ eliminatedName.textContent = name;
+ banner.style.display = "flex";
+
+ clearTimeout(bannerTimer);
+
+ bannerTimer = setTimeout(()=>{
+  banner.style.display = "none";
+ },5000);
+}
+
+function render(data){
+ container.innerHTML = "";
+
+ for(let i=0;i<12;i++){
+  const t = data?.[i] || {};
+
+  const name = t.name || `TEAM ${i+1}`;
+  const logo = t.logo || "";
+  const kills = Number(t.kills || 0);
+  const eliminated = t.eliminated === true;
+
+  const old = previous[i];
+
+  if(eliminated && old && !old.eliminated){
+   showElimination(name);
+  }
+
+  const card = document.createElement("div");
+  card.className = "team" +
+   (eliminated ? " eliminated" : "");
+
+  const image = document.createElement("img");
+  image.className = "logo";
+  image.alt = "";
+  image.src = logo;
+  image.onerror = ()=>{ image.style.visibility="hidden"; };
+
+  const info = document.createElement("div");
+  info.className = "info";
+
+  const title = document.createElement("div");
+  title.className = "name";
+  title.textContent = name;
+
+  const state = document.createElement("div");
+  state.className = "state";
+  state.textContent = eliminated ? "ELIMINATED" : "IN MATCH";
+
+  const count = document.createElement("div");
+  count.className = "kills";
+  count.textContent = kills + " K";
+
+  info.append(title,state);
+  card.append(image,info,count);
+  container.append(card);
+
+  previous[i] = {
+   eliminated,
+   name
+  };
+ }
+}
+
+onValue(teamsRef,snapshot=>{
+ const value = snapshot.val();
+
+ if(Array.isArray(value)){
+  render(value);
+ }else if(value && typeof value === "object"){
+  const arr = Array.from(
+   {length:12},
+   (_,i)=>value[i] || value[String(i)] || {}
+  );
+  render(arr);
+ }else{
+  render([]);
+ }
+},error=>{
+ container.textContent = "Firebase connection error: " + error.message;
+});
+
+</script>
+</body>
+</html>
