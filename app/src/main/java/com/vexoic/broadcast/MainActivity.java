@@ -8,257 +8,324 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.*;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
-    int BG = Color.rgb(7, 7, 10);
-    int RED = Color.rgb(235, 25, 42);
-    int WHITE = Color.WHITE;
-    int MUTED = Color.LTGRAY;
-    int PANEL = Color.rgb(22, 22, 28);
+    private final int BG = Color.rgb(9, 9, 14);
+    private final int RED = Color.rgb(220, 35, 48);
+    private final int WHITE = Color.WHITE;
+    private final int MUTED = Color.rgb(165, 165, 175);
+
+    private LinearLayout root;
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        getWindow().getDecorView().setSystemUiVisibility(0);
 
-        // সরাসরি Login Screen
         login();
     }
 
-    GradientDrawable shape(int color, int stroke) {
+    private int dp(float value) {
+        return (int) (value * getResources()
+                .getDisplayMetrics().density + 0.5f);
+    }
+
+    private GradientDrawable shape(int color, int strokeColor,
+                                   int strokeWidth, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(22);
-
-        if (stroke != 0) {
-            d.setStroke(2, stroke);
+        d.setCornerRadius(dp(radius));
+        if (strokeWidth > 0) {
+            d.setStroke(dp(strokeWidth), strokeColor);
         }
-
         return d;
     }
 
-    TextView txt(String value, int size, int color) {
+    private TextView text(String value, int size, int color,
+                          boolean bold) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setTypeface(null, Typeface.BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(2);
+        t.setIncludeFontPadding(true);
+        if (bold) {
+            t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        }
         return t;
     }
 
-    LinearLayout layout() {
+    private LinearLayout column() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setPadding(22, 24, 22, 24);
-        l.setBackgroundColor(BG);
         return l;
     }
 
-    void space(LinearLayout l, int height) {
+    private void space(LinearLayout parent, int height) {
         View v = new View(this);
-        l.addView(v, new LinearLayout.LayoutParams(1, height));
+        parent.addView(v, new LinearLayout.LayoutParams(
+                1, dp(height)));
     }
 
-    Button btn(String value, boolean primary, Runnable action) {
+    private void login() {
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(BG);
+        scroll.setFitsSystemWindows(true);
+
+        root = column();
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(24), dp(28), dp(24), dp(28));
+        root.setBackgroundColor(BG);
+
+        scroll.addView(root, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView logo = text("V", 48, RED, true);
+        root.addView(logo, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(62)));
+
+        TextView title = text("VEXOIC", 30, WHITE, true);
+        root.addView(title);
+
+        TextView subtitle = text(
+                "ESPORTS BROADCAST SYSTEM", 12, MUTED, true);
+        root.addView(subtitle);
+
+        space(root, 28);
+
+        LinearLayout card = column();
+        card.setPadding(dp(20), dp(24), dp(20), dp(24));
+        card.setBackground(shape(
+                Color.rgb(19, 19, 27),
+                Color.rgb(65, 65, 78), 1, 18));
+
+        root.addView(card, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView heading = text("WELCOME BACK", 22, WHITE, true);
+        card.addView(heading);
+
+        TextView description = text(
+                "Login to your broadcast account",
+                13, MUTED, false);
+        card.addView(description);
+
+        space(card, 24);
+
+        label(card, "EMAIL / USERNAME");
+
+        EditText email = input("Enter email or username", false);
+        card.addView(email, fieldParams());
+
+        space(card, 16);
+
+        label(card, "PASSWORD");
+
+        EditText password = input("Enter your password", true);
+        card.addView(password, fieldParams());
+
+        space(card, 10);
+
+        TextView forgot = text(
+                "Forgot password?", 13, RED, true);
+        forgot.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        card.addView(forgot, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
+
+        forgot.setOnClickListener(v ->
+                Toast.makeText(this,
+                        "Password recovery is not connected yet.",
+                        Toast.LENGTH_SHORT).show());
+
+        space(card, 14);
+
+        Button login = button("LOGIN", RED, WHITE);
+        card.addView(login, buttonParams());
+
+        login.setOnClickListener(v -> dashboard());
+
+        space(card, 12);
+
+        Button create = button(
+                "CREATE ACCOUNT",
+                Color.rgb(27, 27, 37), WHITE);
+        create.setBackground(shape(
+                Color.rgb(27, 27, 37), RED, 1, 12));
+        card.addView(create, buttonParams());
+
+        create.setOnClickListener(v ->
+                Toast.makeText(this,
+                        "Account registration is not connected yet.",
+                        Toast.LENGTH_SHORT).show());
+
+        space(card, 12);
+
+        Button guest = button(
+                "CONTINUE AS GUEST",
+                Color.rgb(27, 27, 37), WHITE);
+        guest.setBackground(shape(
+                Color.rgb(27, 27, 37),
+                Color.rgb(115, 115, 130), 1, 12));
+        card.addView(guest, buttonParams());
+
+        guest.setOnClickListener(v -> dashboard());
+
+        space(root, 24);
+
+        TextView footer = text(
+                "POWERED BY VEXOIC  •  VERSION 1.0",
+                10, MUTED, true);
+        root.addView(footer);
+
+        setContentView(scroll);
+    }
+
+    private void label(LinearLayout parent, String value) {
+        TextView t = text(value, 12, MUTED, true);
+        t.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        parent.addView(t, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(28)));
+    }
+
+    private EditText input(String hint, boolean isPassword) {
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setTextSize(15);
+        e.setTextColor(WHITE);
+        e.setHintTextColor(MUTED);
+        e.setHint(hint);
+        e.setPadding(dp(15), 0, dp(15), 0);
+        e.setIncludeFontPadding(true);
+        e.setBackground(shape(
+                Color.rgb(12, 12, 19),
+                Color.rgb(85, 85, 100), 1, 12));
+
+        if (isPassword) {
+            e.setInputType(
+                    android.text.InputType.TYPE_CLASS_TEXT |
+                    android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        } else {
+            e.setInputType(
+                    android.text.InputType.TYPE_CLASS_TEXT |
+                    android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        }
+
+        return e;
+    }
+
+    private LinearLayout.LayoutParams fieldParams() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56));
+    }
+
+    private Button button(String value, int background, int color) {
         Button b = new Button(this);
         b.setText(value);
-        b.setTextColor(WHITE);
         b.setTextSize(14);
+        b.setTextColor(color);
+        b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         b.setAllCaps(false);
-        b.setTypeface(null, Typeface.BOLD);
-
-        b.setBackground(shape(
-            primary ? RED : PANEL,
-            primary ? RED : Color.DKGRAY
-        ));
-
-        b.setOnClickListener(v -> action.run());
+        b.setSingleLine(true);
+        b.setIncludeFontPadding(true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(8), 0, dp(8), 0);
+        b.setBackground(shape(background, background, 0, 12));
         return b;
     }
 
-    void addButton(LinearLayout l, String value,
-                   boolean primary, Runnable action) {
-        l.addView(btn(value, primary, action),
-            new LinearLayout.LayoutParams(-1, 58));
+    private LinearLayout.LayoutParams buttonParams() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56));
     }
 
-    void login() {
-        LinearLayout l = layout();
-        l.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        space(l, 35);
-        l.addView(txt("VEXOIC", 42, WHITE));
-        l.addView(txt("ESPORTS BROADCAST SYSTEM", 13, RED));
-
-        space(l, 35);
-
-        l.addView(txt("WELCOME BACK", 25, WHITE));
-        l.addView(txt("Sign in to continue", 14, MUTED));
-
-        space(l, 25);
-
-        EditText email = new EditText(this);
-        email.setHint("Email / Username");
-        email.setTextColor(WHITE);
-        email.setHintTextColor(MUTED);
-        email.setSingleLine(true);
-        email.setBackground(shape(PANEL, Color.DKGRAY));
-
-        l.addView(email,
-            new LinearLayout.LayoutParams(-1, 58));
-
-        space(l, 12);
-
-        EditText password = new EditText(this);
-        password.setHint("Password");
-        password.setTextColor(WHITE);
-        password.setHintTextColor(MUTED);
-        password.setInputType(129);
-        password.setSingleLine(true);
-        password.setBackground(shape(PANEL, Color.DKGRAY));
-
-        l.addView(password,
-            new LinearLayout.LayoutParams(-1, 58));
-
-        space(l, 20);
-
-        addButton(l, "LOGIN", true, () ->
-            dashboard()
-        );
-
-        space(l, 12);
-
-        addButton(l, "CREATE ACCOUNT", false, () ->
-            dashboard()
-        );
-
-        space(l, 12);
-
-        addButton(l, "CONTINUE AS GUEST", false, () ->
-            dashboard()
-        );
-
-        space(l, 25);
-        l.addView(txt("VEXOIC • NEXT ERA", 12, RED));
+    private void dashboard() {
 
         ScrollView scroll = new ScrollView(this);
-        scroll.addView(l);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(BG);
+        scroll.setFitsSystemWindows(true);
+
+        LinearLayout page = column();
+        page.setPadding(dp(22), dp(30), dp(22), dp(30));
+
+        scroll.addView(page);
+
+        TextView logo = text("VEXOIC", 30, WHITE, true);
+        page.addView(logo);
+
+        TextView sub = text(
+                "ESPORTS BROADCAST SYSTEM",
+                12, RED, true);
+        page.addView(sub);
+
+        space(page, 30);
+
+        TextView welcome = text(
+                "WELCOME TO VEXOIC",
+                23, WHITE, true);
+        page.addView(welcome);
+
+        space(page, 8);
+
+        TextView trial = text(
+                "Your 2-day free trial concept",
+                14, MUTED, false);
+        page.addView(trial);
+
+        space(page, 28);
+
+        addMenu(page, "START BROADCAST");
+        addMenu(page, "TOURNAMENT");
+        addMenu(page, "MY TEAM");
+        addMenu(page, "SETTINGS");
+
+        space(page, 25);
+
+        TextView premium = text(
+                "PREMIUM PLAN",
+                18, RED, true);
+        page.addView(premium);
+
+        TextView price = text(
+                "৳300 / 30 DAYS",
+                22, WHITE, true);
+        page.addView(price);
+
+        space(page, 20);
+
+        Button logout = button(
+                "BACK TO LOGIN",
+                Color.rgb(30, 30, 40), WHITE);
+        page.addView(logout, buttonParams());
+        logout.setOnClickListener(v -> login());
+
         setContentView(scroll);
     }
 
-    void dashboard() {
-        LinearLayout l = layout();
+    private void addMenu(LinearLayout page, String name) {
+        space(page, 10);
+        Button b = button(name, RED, WHITE);
+        page.addView(b, buttonParams());
 
-        l.addView(txt("VEXOIC", 36, WHITE));
-        l.addView(txt("ESPORTS BROADCAST SYSTEM", 13, RED));
-
-        space(l, 30);
-
-        l.addView(txt("WELCOME TO VEXOIC", 20, WHITE));
-        l.addView(txt("Your broadcast starts here.", 14, MUTED));
-
-        space(l, 25);
-
-        addButton(l, "START BROADCAST", true, () ->
-            broadcast()
-        );
-
-        space(l, 12);
-
-        addButton(l, "TOURNAMENT", false, () ->
-            info("Tournament")
-        );
-
-        space(l, 12);
-
-        addButton(l, "MY TEAM", false, () ->
-            info("My Team")
-        );
-
-        space(l, 12);
-
-        addButton(l, "SETTINGS", false, () ->
-            info("Settings")
-        );
-
-        space(l, 25);
-
-        l.addView(txt("2 DAYS FREE TRIAL", 18, WHITE));
-        l.addView(txt("Premium: ৳300 / 30 Days", 14, RED));
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(l);
-        setContentView(scroll);
-    }
-
-    void broadcast() {
-        LinearLayout l = layout();
-
-        addButton(l, "BACK", false, () -> dashboard());
-
-        space(l, 25);
-
-        l.addView(txt("BROADCAST CONTROL", 25, WHITE));
-        l.addView(txt("LIVE PRODUCTION PANEL", 13, RED));
-
-        space(l, 25);
-
-        addButton(l, "START SCREEN CAPTURE", true,
-            () -> info("Screen capture is not connected yet.")
-        );
-
-        space(l, 12);
-
-        addButton(l, "CASTER DESK 1 / 2", false,
-            () -> info("Two Caster Desk")
-        );
-
-        space(l, 12);
-
-        addButton(l, "TEAM / MATCH CONTROL", false,
-            () -> info("Team and Match Control")
-        );
-
-        space(l, 12);
-
-        addButton(l, "OVERLAY POSITION", false,
-            () -> info("Overlay Editor")
-        );
-
-        space(l, 20);
-
-        l.addView(txt(
-            "Preview only. Streaming is not active yet.",
-            12, MUTED
-        ));
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(l);
-        setContentView(scroll);
-    }
-
-    void info(String title) {
-        LinearLayout l = layout();
-
-        l.addView(txt(title, 28, WHITE));
-
-        space(l, 20);
-
-        l.addView(txt(
-            "This feature will be connected in a future update.",
-            14, MUTED
-        ));
-
-        space(l, 25);
-
-        addButton(l, "BACK TO HOME", true,
-            () -> dashboard()
-        );
-
-        setContentView(l);
+        b.setOnClickListener(v ->
+                Toast.makeText(this,
+                        name + " - Coming soon",
+                        Toast.LENGTH_SHORT).show());
     }
 }
