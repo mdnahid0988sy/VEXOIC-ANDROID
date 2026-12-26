@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,6 +17,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.firebase.auth.FirebaseAuth;
+
 public class MainActivity extends Activity {
 
     private final int BG = Color.rgb(9, 9, 14);
@@ -23,11 +26,13 @@ public class MainActivity extends Activity {
     private final int WHITE = Color.WHITE;
     private final int MUTED = Color.rgb(165, 165, 175);
 
-    private LinearLayout root;
+    private FirebaseAuth auth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        auth = FirebaseAuth.getInstance();
 
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -80,31 +85,26 @@ public class MainActivity extends Activity {
     }
 
     private void login() {
-
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(BG);
-        scroll.setFitsSystemWindows(true);
 
-        root = column();
+        LinearLayout root = column();
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(24), dp(28), dp(24), dp(28));
         root.setBackgroundColor(BG);
 
         scroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView logo = text("V", 48, RED, true);
         root.addView(logo, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(62)));
 
-        TextView title = text("VEXOIC", 30, WHITE, true);
-        root.addView(title);
-
-        TextView subtitle = text(
-                "ESPORTS BROADCAST SYSTEM", 12, MUTED, true);
-        root.addView(subtitle);
+        root.addView(text("VEXOIC", 30, WHITE, true));
+        root.addView(text(
+                "ESPORTS BROADCAST SYSTEM", 12, MUTED, true));
 
         space(root, 28);
 
@@ -118,47 +118,84 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView heading = text("WELCOME BACK", 22, WHITE, true);
-        card.addView(heading);
-
-        TextView description = text(
+        card.addView(text("WELCOME BACK", 22, WHITE, true));
+        card.addView(text(
                 "Login to your broadcast account",
-                13, MUTED, false);
-        card.addView(description);
+                13, MUTED, false));
 
         space(card, 24);
+        label(card, "EMAIL");
 
-        label(card, "EMAIL / USERNAME");
-
-        EditText email = input("Enter email or username", false);
+        EditText email = input(
+                "Enter your email", false);
         card.addView(email, fieldParams());
 
         space(card, 16);
-
         label(card, "PASSWORD");
 
-        EditText password = input("Enter your password", true);
+        EditText password = input(
+                "Enter your password", true);
         card.addView(password, fieldParams());
 
         space(card, 10);
 
         TextView forgot = text(
                 "Forgot password?", 13, RED, true);
-        forgot.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        forgot.setGravity(
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         card.addView(forgot, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
 
-        forgot.setOnClickListener(v ->
-                Toast.makeText(this,
-                        "Password recovery is not connected yet.",
-                        Toast.LENGTH_SHORT).show());
+        forgot.setOnClickListener(v -> {
+            String address = email.getText().toString().trim();
+
+            if (address.isEmpty()) {
+                toast("Enter your email first.");
+                return;
+            }
+
+            auth.sendPasswordResetEmail(address)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            toast("Password reset email sent.");
+                        } else {
+                            toast("Could not send reset email. Check your email.");
+                        }
+                    });
+        });
 
         space(card, 14);
 
         Button login = button("LOGIN", RED, WHITE);
         card.addView(login, buttonParams());
 
-        login.setOnClickListener(v -> dashboard());
+        login.setOnClickListener(v -> {
+            String address = email.getText().toString().trim();
+            String pass = password.getText().toString();
+
+            if (address.isEmpty() || pass.isEmpty()) {
+                toast("Enter email and password.");
+                return;
+            }
+
+            if (pass.length() < 6) {
+                toast("Password must be at least 6 characters.");
+                return;
+            }
+
+            setBusy(login, true);
+
+            auth.signInWithEmailAndPassword(address, pass)
+                    .addOnCompleteListener(task -> {
+                        setBusy(login, false);
+
+                        if (task.isSuccessful()) {
+                            dashboard();
+                        } else {
+                            toast("Login failed. Check email and password.");
+                        }
+                    });
+        });
 
         space(card, 12);
 
@@ -169,10 +206,34 @@ public class MainActivity extends Activity {
                 Color.rgb(27, 27, 37), RED, 1, 12));
         card.addView(create, buttonParams());
 
-        create.setOnClickListener(v ->
-                Toast.makeText(this,
-                        "Account registration is not connected yet.",
-                        Toast.LENGTH_SHORT).show());
+        create.setOnClickListener(v -> {
+            String address = email.getText().toString().trim();
+            String pass = password.getText().toString();
+
+            if (address.isEmpty() || pass.isEmpty()) {
+                toast("Enter email and password.");
+                return;
+            }
+
+            if (pass.length() < 6) {
+                toast("Password must be at least 6 characters.");
+                return;
+            }
+
+            setBusy(create, true);
+
+            auth.createUserWithEmailAndPassword(address, pass)
+                    .addOnCompleteListener(task -> {
+                        setBusy(create, false);
+
+                        if (task.isSuccessful()) {
+                            toast("Account created successfully.");
+                            dashboard();
+                        } else {
+                            toast("Account creation failed. Check your email.");
+                        }
+                    });
+        });
 
         space(card, 12);
 
@@ -188,10 +249,9 @@ public class MainActivity extends Activity {
 
         space(root, 24);
 
-        TextView footer = text(
+        root.addView(text(
                 "POWERED BY VEXOIC  •  VERSION 1.0",
-                10, MUTED, true);
-        root.addView(footer);
+                10, MUTED, true));
 
         setContentView(scroll);
     }
@@ -218,12 +278,12 @@ public class MainActivity extends Activity {
 
         if (isPassword) {
             e.setInputType(
-                    android.text.InputType.TYPE_CLASS_TEXT |
-                    android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                    InputType.TYPE_CLASS_TEXT |
+                    InputType.TYPE_TEXT_VARIATION_PASSWORD);
         } else {
             e.setInputType(
-                    android.text.InputType.TYPE_CLASS_TEXT |
-                    android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+                    InputType.TYPE_CLASS_TEXT |
+                    InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         }
 
         return e;
@@ -237,6 +297,7 @@ public class MainActivity extends Activity {
     private Button button(String value, int background, int color) {
         Button b = new Button(this);
         b.setText(value);
+        b.setTag(value);
         b.setTextSize(14);
         b.setTextColor(color);
         b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -254,39 +315,40 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56));
     }
 
-    private void dashboard() {
+    private void setBusy(Button button, boolean busy) {
+        button.setEnabled(!busy);
+        button.setText(busy ? "PLEASE WAIT..." :
+                button.getTag().toString());
+    }
 
+    private void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private void dashboard() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(BG);
-        scroll.setFitsSystemWindows(true);
 
         LinearLayout page = column();
         page.setPadding(dp(22), dp(30), dp(22), dp(30));
 
         scroll.addView(page);
 
-        TextView logo = text("VEXOIC", 30, WHITE, true);
-        page.addView(logo);
-
-        TextView sub = text(
-                "ESPORTS BROADCAST SYSTEM",
-                12, RED, true);
-        page.addView(sub);
+        page.addView(text("VEXOIC", 30, WHITE, true));
+        page.addView(text(
+                "ESPORTS BROADCAST SYSTEM", 12, RED, true));
 
         space(page, 30);
 
-        TextView welcome = text(
-                "WELCOME TO VEXOIC",
-                23, WHITE, true);
-        page.addView(welcome);
+        page.addView(text(
+                "WELCOME TO VEXOIC", 23, WHITE, true));
 
         space(page, 8);
 
-        TextView trial = text(
-                "Your 2-day free trial concept",
-                14, MUTED, false);
-        page.addView(trial);
+        page.addView(text(
+                "Your broadcast dashboard",
+                14, MUTED, false));
 
         space(page, 28);
 
@@ -297,23 +359,24 @@ public class MainActivity extends Activity {
 
         space(page, 25);
 
-        TextView premium = text(
-                "PREMIUM PLAN",
-                18, RED, true);
-        page.addView(premium);
+        page.addView(text(
+                "PREMIUM PLAN", 18, RED, true));
 
-        TextView price = text(
-                "৳300 / 30 DAYS",
-                22, WHITE, true);
-        page.addView(price);
+        page.addView(text(
+                "Premium features coming soon",
+                15, WHITE, true));
 
         space(page, 20);
 
         Button logout = button(
-                "BACK TO LOGIN",
+                "LOG OUT",
                 Color.rgb(30, 30, 40), WHITE);
         page.addView(logout, buttonParams());
-        logout.setOnClickListener(v -> login());
+
+        logout.setOnClickListener(v -> {
+            auth.signOut();
+            login();
+        });
 
         setContentView(scroll);
     }
@@ -324,8 +387,6 @@ public class MainActivity extends Activity {
         page.addView(b, buttonParams());
 
         b.setOnClickListener(v ->
-                Toast.makeText(this,
-                        name + " - Coming soon",
-                        Toast.LENGTH_SHORT).show());
+                toast(name + " - Coming soon"));
     }
 }
