@@ -1,38 +1,52 @@
 
 package com.vexoic.broadcast;
 
-import android.app.Activity;
-import android.os.Bundle;
+import android.app.*;
+import android.os.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.widget.*;
+import android.text.*;
 import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
+import java.util.*;
 
 public class MainActivity extends Activity {
 
     private static final String ADMIN_UID =
-            "m3fZtpCcXibxOwCQK7sgXURSvFz2";
+        "m3fZtpCcXibxOwCQK7sgXURSvFz2";
 
     private static final String DB_URL =
-            "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
+        "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
+    private static final String PATH = "broadcast/state";
 
     private final int BG = Color.rgb(7,7,11);
-    private final int CARD = Color.rgb(24,24,32);
-    private final int RED = Color.rgb(225,20,40);
-    private final int GOLD = Color.rgb(255,185,0);
+    private final int CARD = Color.rgb(25,25,34);
+    private final int RED = Color.rgb(225,25,45);
+    private final int GOLD = Color.rgb(255,190,35);
     private final int WHITE = Color.WHITE;
-    private final int MUTED = Color.LTGRAY;
 
     private FirebaseAuth auth;
     private DatabaseReference db;
-    private LinearLayout page;
+    private LinearLayout page, teamList;
+    private TextView status;
+
+    private final ArrayList<Team> teams = new ArrayList<>();
+
+    static class Team {
+        String name = "";
+        String logo = "";
+        int kills = 0;
+        boolean eliminated = false;
+    }
 
     @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
+
         auth = FirebaseAuth.getInstance();
         db = FirebaseDatabase.getInstance(DB_URL).getReference();
 
@@ -41,25 +55,22 @@ public class MainActivity extends Activity {
 
         FirebaseUser u = auth.getCurrentUser();
 
-        if (u == null) loginScreen();
-        else {
-            if (ADMIN_UID.equals(u.getUid())) {
-                loginScreen();
-            } else {
-                userDashboard(u);
-            }
+        if (u == null || ADMIN_UID.equals(u.getUid())) {
+            loginScreen();
+        } else {
+            userDashboard(u);
         }
     }
 
     private int dp(int n) {
         return (int)(n * getResources()
-                .getDisplayMetrics().density + .5f);
+            .getDisplayMetrics().density + .5f);
     }
 
     private GradientDrawable shape(int color, int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(dp(18));
+        d.setCornerRadius(dp(15));
         if (stroke != 0) d.setStroke(dp(1), stroke);
         return d;
     }
@@ -67,26 +78,23 @@ public class MainActivity extends Activity {
     private void startPage(String title) {
         page = new LinearLayout(this);
         page.setOrientation(1);
-        page.setPadding(dp(18),dp(18),dp(18),dp(22));
+        page.setPadding(dp(15),dp(15),dp(15),dp(25));
         page.setBackgroundColor(BG);
+        page.addView(label(title,23,WHITE));
 
-        TextView h = label(title,25,WHITE);
-        page.addView(h);
-
-        ScrollView s = new ScrollView(this);
-        s.setFillViewport(true);
-        s.addView(page);
-        setContentView(s);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(page);
+        setContentView(scroll);
     }
 
-    private TextView label(String value,int size,int color) {
+    private TextView label(String s,int size,int color) {
         TextView t = new TextView(this);
-        t.setText(value);
+        t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
         t.setTypeface(null,Typeface.BOLD);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(dp(5),dp(8),dp(5),dp(8));
+        t.setPadding(dp(5),dp(7),dp(5),dp(7));
         return t;
     }
 
@@ -94,91 +102,92 @@ public class MainActivity extends Activity {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setTextColor(WHITE);
-        e.setHintTextColor(MUTED);
+        e.setHintTextColor(Color.LTGRAY);
         e.setSingleLine(true);
-        e.setPadding(dp(14),0,dp(14),0);
         e.setBackground(shape(CARD,0));
         e.setInputType(password ? 129 : 33);
 
         LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(-1,dp(54));
-        lp.topMargin = dp(10);
+            new LinearLayout.LayoutParams(-1,dp(50));
+        lp.topMargin = dp(8);
         page.addView(e,lp);
         return e;
     }
 
-    private Button btn(String title,int color) {
+    private Button button(String title,int color,
+                          LinearLayout parent) {
         Button b = new Button(this);
         b.setText(title);
         b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
-        b.setTextSize(14);
+        b.setTextSize(13);
         b.setAllCaps(false);
         b.setTypeface(null,Typeface.BOLD);
         b.setBackground(shape(color,color));
+
         LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(-1,dp(54));
-        lp.topMargin = dp(11);
-        page.addView(b,lp);
+            new LinearLayout.LayoutParams(-1,dp(48));
+        lp.topMargin = dp(8);
+        parent.addView(b,lp);
         return b;
     }
 
     private void card(String title,String detail,int accent) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(1);
-        c.setPadding(dp(15),dp(12),dp(15),dp(12));
+        c.setPadding(dp(12),dp(10),dp(12),dp(10));
         c.setBackground(shape(CARD,accent));
-
-        c.addView(label(title,18,accent));
+        c.addView(label(title,16,accent));
         c.addView(label(detail,13,WHITE));
 
         LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(-1,-2);
-        lp.topMargin = dp(12);
+            new LinearLayout.LayoutParams(-1,-2);
+        lp.topMargin = dp(10);
         page.addView(c,lp);
     }
 
-    private void loginScreen() {
-        startPage("♛  VEXOIC");
-        page.addView(label("LIVE  •  STREAM  •  GROW",12,RED));
+    private void toast(String s) {
+        Toast.makeText(this,s,Toast.LENGTH_SHORT).show();
+    }
 
-        EditText email = input("Email address",false);
+    private void loginScreen() {
+        startPage("♛ VEXOIC");
+
+        page.addView(label("LIVE • STREAM • GROW",12,RED));
+
+        EditText email = input("Email",false);
         EditText pass = input("Password",true);
 
-        Button userLogin = btn("USER LOGIN",RED);
-        userLogin.setOnClickListener(v -> {
-            String e=email.getText().toString().trim();
-            String p=pass.getText().toString();
+        Button user = button("USER LOGIN",RED,page);
+        user.setOnClickListener(v ->
+            auth.signInWithEmailAndPassword(
+                email.getText().toString().trim(),
+                pass.getText().toString()
+            ).addOnCompleteListener(task -> {
+                if (task.isSuccessful()) {
+                    FirebaseUser u = auth.getCurrentUser();
+                    if (u != null && ADMIN_UID.equals(u.getUid())) {
+                        auth.signOut();
+                        toast("Admin Login ব্যবহার করো");
+                    } else userDashboard(u);
+                } else toast("Login failed");
+            })
+        );
 
-            auth.signInWithEmailAndPassword(e,p)
-                .addOnCompleteListener(task -> {
-                    if(task.isSuccessful()) {
-                        FirebaseUser u=auth.getCurrentUser();
-                        if(u != null &&
-                           ADMIN_UID.equals(u.getUid())) {
-                            auth.signOut();
-                            toast("Admin Login ব্যবহার করো");
-                        } else {
-                            userDashboard(u);
-                        }
-                    } else toast("Login failed");
-                });
-        });
-
-        Button create = btn("CREATE USER ACCOUNT",CARD);
+        Button create = button("CREATE ACCOUNT",CARD,page);
         create.setOnClickListener(v -> {
-            String e=email.getText().toString().trim();
-            String p=pass.getText().toString();
+            String e = email.getText().toString().trim();
+            String p = pass.getText().toString();
 
-            if(e.isEmpty() || p.length()<6) {
+            if (e.isEmpty() || p.length() < 6) {
                 toast("Email ও ৬ অক্ষরের Password দাও");
                 return;
             }
 
             auth.createUserWithEmailAndPassword(e,p)
                 .addOnCompleteListener(task -> {
-                    if(task.isSuccessful()) {
-                        FirebaseUser u=auth.getCurrentUser();
-                        if(u!=null) {
+                    if (task.isSuccessful()) {
+                        FirebaseUser u = auth.getCurrentUser();
+                        if (u != null) {
                             db.child("users").child(u.getUid())
                                 .child("email").setValue(u.getEmail());
                             userDashboard(u);
@@ -187,119 +196,57 @@ public class MainActivity extends Activity {
                 });
         });
 
-        card("ADMIN ACCESS",
-             "Administrator-এর জন্য আলাদা Login",GOLD);
+        card("ADMIN ACCESS","Administrator Login",GOLD);
 
-        Button admin = btn("ADMIN LOGIN",GOLD);
-        admin.setOnClickListener(v -> adminLogin(email,pass));
-    }
-
-    private void adminLogin(EditText email,EditText pass) {
-        String e=email.getText().toString().trim();
-        String p=pass.getText().toString();
-
-        if(e.isEmpty() || p.isEmpty()) {
-            toast("Admin Email ও Password দাও");
-            return;
-        }
-
-        auth.signInWithEmailAndPassword(e,p)
-            .addOnCompleteListener(task -> {
-                if(task.isSuccessful()) {
-                    FirebaseUser u=auth.getCurrentUser();
-
-                    if(u!=null &&
-                       ADMIN_UID.equals(u.getUid())) {
-                        adminDashboard(u);
-                    } else {
-                        auth.signOut();
-                        toast("তুমি Admin নও");
-                    }
-                } else toast("Admin Login failed");
+        Button admin = button("ADMIN LOGIN",GOLD,page);
+        admin.setOnClickListener(v -> {
+            auth.signInWithEmailAndPassword(
+                email.getText().toString().trim(),
+                pass.getText().toString()
+            ).addOnCompleteListener(task -> {
+                FirebaseUser u = auth.getCurrentUser();
+                if (task.isSuccessful() && u != null
+                    && ADMIN_UID.equals(u.getUid())) {
+                    adminDashboard();
+                } else {
+                    auth.signOut();
+                    toast("Admin Login failed");
+                }
             });
+        });
     }
 
     private void userDashboard(FirebaseUser u) {
-        if(u==null) return;
-
-        startPage("♛  VEXOIC");
-        page.addView(label("LIVE  •  STREAM  •  GROW",12,RED));
-
+        startPage("♛ VEXOIC");
         card("WELCOME BACK",
-             u.getEmail()==null?"VEXOIC USER":u.getEmail(),RED);
+            u == null ? "USER" : u.getEmail(),RED);
 
-        LinearLayout live = new LinearLayout(this);
-        live.setOrientation(1);
-        live.setPadding(dp(16),dp(14),dp(16),dp(14));
-        live.setBackground(shape(Color.rgb(35,8,13),RED));
+        Button studio = button(
+            "OPEN BROADCAST STUDIO",RED,page);
+        studio.setOnClickListener(v -> broadcastStudio());
 
-        live.addView(label("● LIVE STUDIO",13,RED));
-        live.addView(label("START BROADCASTING",23,WHITE));
-        live.addView(label("Your personal broadcast studio",14,MUTED));
-
-        Button start=btn("GO LIVE NOW",RED);
-        live.addView(start);
-        start.setOnClickListener(v -> broadcastStudio());
-
-        page.addView(live);
-
-        card("♛ GO PREMIUM",
-             "7 Days ৳160  |  30 Days ৳300",GOLD);
-
-        Button premium=btn("BUY PREMIUM",GOLD);
+        Button premium = button("BUY PREMIUM",GOLD,page);
         premium.setOnClickListener(v -> premiumPage());
 
-        Button history=btn("BROADCAST HISTORY",CARD);
-        history.setOnClickListener(v ->
-                toast("History পরে যুক্ত হবে"));
-
-        Button settings=btn("SETTINGS",CARD);
-        settings.setOnClickListener(v ->
-                toast("Account: "+u.getEmail()));
-
-        Button logout=btn("LOG OUT",RED);
+        Button logout = button("LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
             auth.signOut();
             loginScreen();
         });
     }
 
-    private void adminDashboard(FirebaseUser u) {
-        startPage("♛  VEXOIC ADMIN");
+    private void adminDashboard() {
+        startPage("♛ VEXOIC ADMIN");
 
         card("ADMIN CONTROL CENTER",
-             u.getEmail(),GOLD);
+            "Tournament Broadcast Management",GOLD);
 
-        card("PREMIUM PLANS",
-             "7 Days ৳160 | 30 Days ৳300",GOLD);
+        Button studio = button(
+            "OPEN BROADCAST STUDIO",RED,page);
+        studio.setOnClickListener(v -> broadcastStudio());
 
-        TextView count=label("TOTAL USERS: Loading...",16,WHITE);
-        page.addView(count);
-
-        db.child("users").get()
-            .addOnSuccessListener(s ->
-                count.setText("TOTAL USERS: "+s.getChildrenCount()));
-
-        Button broadcast=btn("ADMIN BROADCAST STUDIO",RED);
-        broadcast.setOnClickListener(v -> broadcastStudio());
-
-        Button users=btn("VIEW USER LIST",CARD);
-        users.setOnClickListener(v -> {
-            db.child("users").get().addOnSuccessListener(s -> {
-                StringBuilder list=new StringBuilder();
-                for(DataSnapshot c:s.getChildren()) {
-                    String mail=c.child("email").getValue(String.class);
-                    list.append(mail==null?"Unknown":mail).append("\\n");
-                }
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle("VEXOIC USERS")
-                    .setMessage(list.toString())
-                    .setPositiveButton("OK",null).show();
-            });
-        });
-
-        Button out=btn("ADMIN LOG OUT",RED);
-        out.setOnClickListener(v -> {
+        Button logout = button("ADMIN LOG OUT",CARD,page);
+        logout.setOnClickListener(v -> {
             auth.signOut();
             loginScreen();
         });
@@ -308,45 +255,257 @@ public class MainActivity extends Activity {
     private void broadcastStudio() {
         startPage("VEXOIC BROADCAST STUDIO");
 
-        card("STREAM STATUS",
-             "Not connected — streaming service required",RED);
+        card("12 TEAM CONTROL",
+            "Kill ও Elimination নিয়ন্ত্রণ করো",GOLD);
 
-        card("BROADCAST SETUP",
-             "Camera and microphone streaming will be connected after selecting a streaming provider.",GOLD);
+        status = label("Loading teams...",13,WHITE);
+        page.addView(status);
 
-        Button start=btn("START LIVE",RED);
-        start.setOnClickListener(v ->
-            toast("Streaming SDK এখনো যুক্ত করা হয়নি"));
+        teamList = new LinearLayout(this);
+        teamList.setOrientation(1);
+        page.addView(teamList);
 
-        Button stop=btn("STOP LIVE",CARD);
-        stop.setOnClickListener(v ->
-            toast("কোনো লাইভ স্ট্রিম চালু নেই"));
+        Button save = button(
+            "SAVE & UPDATE LIVE",RED,page);
 
-        Button back=btn("BACK TO DASHBOARD",CARD);
+        Button back = button("BACK",CARD,page);
         back.setOnClickListener(v -> {
-            FirebaseUser u=auth.getCurrentUser();
-            if(u!=null && ADMIN_UID.equals(u.getUid()))
-                adminDashboard(u);
+            FirebaseUser u = auth.getCurrentUser();
+            if (u != null && ADMIN_UID.equals(u.getUid()))
+                adminDashboard();
             else userDashboard(u);
         });
+
+        db.child(PATH).child("teams")
+            .addListenerForSingleValueEvent(
+            new ValueEventListener() {
+                @Override
+                public void onDataChange(DataSnapshot snap) {
+                    teams.clear();
+
+                    for (int i=0;i<12;i++) {
+                        Team t = new Team();
+                        DataSnapshot x = snap.child(
+                            String.valueOf(i));
+
+                        String name = x.child("name")
+                            .getValue(String.class);
+
+                        t.name = name == null
+                            ? "TEAM "+(i+1) : name;
+
+                        String logo = x.child("logo")
+                            .getValue(String.class);
+                        t.logo = logo == null ? "" : logo;
+
+                        Long k = x.child("kills")
+                            .getValue(Long.class);
+                        t.kills = k == null ? 0 : k.intValue();
+
+                        Boolean e = x.child("eliminated")
+                            .getValue(Boolean.class);
+                        t.eliminated = e != null && e;
+
+                        teams.add(t);
+                    }
+
+                    status.setText("১২টি টিম প্রস্তুত");
+                    renderTeams();
+                }
+
+                @Override
+                public void onCancelled(DatabaseError e) {
+                    status.setText("Database Error: "+e.getMessage());
+                }
+            });
+
+        save.setOnClickListener(v -> saveTeams());
+    }
+
+    private void renderTeams() {
+        teamList.removeAllViews();
+
+        for (int i=0;i<teams.size();i++) {
+            final int index = i;
+            Team t = teams.get(i);
+
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(1);
+            box.setPadding(dp(10),dp(8),dp(10),dp(8));
+            box.setBackground(shape(
+                CARD,t.eliminated ? RED : GOLD));
+
+            LinearLayout.LayoutParams bp =
+                new LinearLayout.LayoutParams(-1,-2);
+            bp.topMargin = dp(8);
+            teamList.addView(box,bp);
+
+            EditText name = new EditText(this);
+            name.setText(t.name);
+            name.setTextColor(WHITE);
+            name.setHintTextColor(Color.LTGRAY);
+            name.setHint("Team Name");
+            name.setSingleLine(true);
+            name.setBackground(shape(BG,0));
+            box.addView(name);
+
+            name.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(
+                    CharSequence s,int a,int c,int f) {}
+                public void onTextChanged(
+                    CharSequence s,int a,int before,int count) {
+                    teams.get(index).name=s.toString();
+                }
+                public void afterTextChanged(Editable e) {}
+            });
+
+            EditText logo = new EditText(this);
+            logo.setText(t.logo);
+            logo.setHint("Team Logo HTTPS URL");
+            logo.setTextColor(WHITE);
+            logo.setHintTextColor(Color.LTGRAY);
+            logo.setSingleLine(true);
+            logo.setBackground(shape(BG,0));
+            box.addView(logo);
+
+            logo.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(
+                    CharSequence s,int a,int c,int f) {}
+                public void onTextChanged(
+                    CharSequence s,int a,int before,int count) {
+                    teams.get(index).logo=s.toString();
+                }
+                public void afterTextChanged(Editable e) {}
+            });
+
+            TextView count = label(
+                "KILLS: "+t.kills+
+                (t.eliminated ? "   • ELIMINATED" : ""),
+                15,t.eliminated ? RED : GOLD);
+            box.addView(count);
+
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(0);
+            box.addView(actions);
+
+            Button minus = smallButton("−",CARD,actions);
+            Button plus = smallButton("+ KILL",GOLD,actions);
+            Button elim = smallButton(
+                t.eliminated ? "REACTIVATE" : "ELIMINATED",
+                t.eliminated ? CARD : RED,actions);
+
+            minus.setOnClickListener(v -> {
+                if (teams.get(index).kills > 0)
+                    teams.get(index).kills--;
+                updateCount(count,index);
+            });
+
+            plus.setOnClickListener(v -> {
+                if (!teams.get(index).eliminated)
+                    teams.get(index).kills++;
+                updateCount(count,index);
+            });
+
+            elim.setOnClickListener(v -> {
+                Team x = teams.get(index);
+                x.eliminated = !x.eliminated;
+                updateCount(count,index);
+
+                elim.setText(x.eliminated
+                    ? "REACTIVATE" : "ELIMINATED");
+
+                elim.setBackground(shape(
+                    x.eliminated ? CARD : RED,
+                    x.eliminated ? CARD : RED));
+
+                if (x.eliminated)
+                    showElimination(x.name);
+            });
+        }
+    }
+
+    private void updateCount(TextView view,int index) {
+        Team t = teams.get(index);
+        view.setText("KILLS: "+t.kills+
+            (t.eliminated ? "   • ELIMINATED" : ""));
+    }
+
+    private Button smallButton(
+        String text,int color,LinearLayout parent) {
+
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextSize(10);
+        b.setAllCaps(false);
+        b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
+        b.setBackground(shape(color,color));
+
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(0,dp(44),1);
+        lp.setMargins(dp(3),dp(3),dp(3),dp(3));
+        parent.addView(b,lp);
+        return b;
+    }
+
+    private void showElimination(String team) {
+        TextView view = new TextView(this);
+        view.setText("✦  "+team.toUpperCase(Locale.ROOT)
+            +"  ✦\n\nELIMINATED");
+        view.setTextColor(WHITE);
+        view.setTextSize(23);
+        view.setGravity(Gravity.CENTER);
+        view.setTypeface(null,Typeface.BOLD);
+        view.setPadding(dp(20),dp(35),dp(20),dp(35));
+        view.setBackground(shape(
+            Color.rgb(75,8,24),GOLD));
+
+        AlertDialog dialog =
+            new AlertDialog.Builder(this)
+                .setView(view).create();
+        dialog.show();
+
+        view.setScaleX(.3f);
+        view.setScaleY(.3f);
+        view.setAlpha(0f);
+
+        view.animate()
+            .scaleX(1f).scaleY(1f).alpha(1f)
+            .setDuration(500).start();
+
+        view.postDelayed(() -> {
+            if (dialog.isShowing()) dialog.dismiss();
+        },5000);
+    }
+
+    private void saveTeams() {
+        status.setText("Saving...");
+
+        ArrayList<Map<String,Object>> data =
+            new ArrayList<>();
+
+        for (Team t:teams) {
+            Map<String,Object> item = new HashMap<>();
+            item.put("name",t.name);
+            item.put("logo",t.logo);
+            item.put("kills",t.kills);
+            item.put("eliminated",t.eliminated);
+            data.add(item);
+        }
+
+        db.child(PATH).child("teams").setValue(data)
+            .addOnSuccessListener(v ->
+                status.setText("Saved successfully!"))
+            .addOnFailureListener(e ->
+                status.setText("Save failed: "+e.getMessage()));
     }
 
     private void premiumPage() {
         startPage("VEXOIC PREMIUM");
-
         card("7 DAYS PREMIUM","৳160 / 7 Days",GOLD);
         card("30 DAYS PREMIUM","৳300 / 30 Days",GOLD);
-        card("FREE TRIAL","2 Days - First time only",RED);
 
-        card("ACTIVATION",
-             "Payment verification-এর পর Admin Premium চালু করবেন।",MUTED);
-
-        Button back=btn("BACK",RED);
+        Button back = button("BACK",CARD,page);
         back.setOnClickListener(v ->
             userDashboard(auth.getCurrentUser()));
-    }
-
-    private void toast(String s) {
-        Toast.makeText(this,s,Toast.LENGTH_SHORT).show();
     }
 }
