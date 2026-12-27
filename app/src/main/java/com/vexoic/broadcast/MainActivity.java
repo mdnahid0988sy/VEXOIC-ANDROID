@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private static final String ADMIN_UID = "m3fZtpCcXibxOwCQK7sgXURSvFz2";
     private static final String DB_URL = "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
     private static final String APK_URL = "https://github.com/mdnahid0988sy/VEXOIC-ANDROID/releases/latest/download/app-debug.apk";
+    private static final String OVERLAY_BASE = "https://mdnahid0988sy.github.io/VEXOIC-ANDROID/overlay.html?uid=";
     private static final int SCREEN_CAPTURE_REQUEST = 7001;
 
     private final int BG = Color.rgb(7,7,11);
@@ -184,20 +185,48 @@ public class MainActivity extends Activity {
         FirebaseUser u = auth.getCurrentUser();
         if (u == null) return db.child("invalid");
 
-        return db.child("users")
-            .child(u.getUid())
-            .child("broadcast")
-            .child("teams");
+        return db.child("users").child(u.getUid())
+            .child("broadcast").child("teams");
     }
 
-    // PUBLIC SCOREBOARD DATABASE
     private DatabaseReference publicTeams() {
         FirebaseUser u = auth.getCurrentUser();
         if (u == null) return db.child("invalid");
 
         return db.child("publicBroadcast")
-            .child(u.getUid())
-            .child("teams");
+            .child(u.getUid()).child("teams");
+    }
+
+    // OVERLAY URL
+    private String getOverlayUrl() {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null) return "";
+        return OVERLAY_BASE + u.getUid();
+    }
+
+    private void copyOverlayUrl() {
+        String url = getOverlayUrl();
+
+        if (url.isEmpty()) {
+            toast("Login required");
+            return;
+        }
+
+        android.content.ClipboardManager clipboard =
+            (android.content.ClipboardManager)
+            getSystemService(CLIPBOARD_SERVICE);
+
+        if (clipboard == null) {
+            toast("Clipboard unavailable");
+            return;
+        }
+
+        android.content.ClipData clip =
+            android.content.ClipData.newPlainText(
+                "VEXOIC Overlay URL",url);
+
+        clipboard.setPrimaryClip(clip);
+        toast("Overlay URL Copied Successfully!");
     }
 
     private void openLink(String url) {
@@ -213,7 +242,6 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> openLink(APK_URL));
     }
 
-    // ACCESS CHECK
     private void checkAccess(Runnable success) {
         if (isAdmin()) {
             accessActive = true;
@@ -524,6 +552,10 @@ public class MainActivity extends Activity {
 
         card("12 TEAM CONTROL",
             "প্রত্যেক ইউজারের আলাদা Team Data",GOLD);
+
+        // COPY OVERLAY URL BUTTON
+        Button copyOverlay = button("COPY OVERLAY URL",GOLD,page);
+        copyOverlay.setOnClickListener(v -> copyOverlayUrl());
 
         status = label("Loading teams...",13,WHITE);
         page.addView(status);
