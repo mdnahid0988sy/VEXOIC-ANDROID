@@ -1,0 +1,31 @@
+
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "subscriptions": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2')",
+        ".write": false
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2')",
+        ".write": "auth != null && (auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2' || (auth.uid === $uid && root.child('subscriptions').child($uid).child('status').val() === 'active' && root.child('subscriptions').child($uid).child('expiresAt').val() > now))"
+      }
+    },
+    "premiumRequests": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2')",
+        ".write": "auth != null && (auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2' || (auth.uid === $uid && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending'))"
+      }
+    },
+    "broadcast": {
+      "state": {
+        ".read": "auth != null && auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2'",
+        ".write": "auth != null && auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2'"
+      }
+    }
+  }
+}
