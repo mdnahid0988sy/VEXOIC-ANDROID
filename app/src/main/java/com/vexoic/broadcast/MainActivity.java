@@ -190,6 +190,16 @@ public class MainActivity extends Activity {
             .child("teams");
     }
 
+    // PUBLIC SCOREBOARD DATABASE
+    private DatabaseReference publicTeams() {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null) return db.child("invalid");
+
+        return db.child("publicBroadcast")
+            .child(u.getUid())
+            .child("teams");
+    }
+
     private void openLink(String url) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
@@ -204,7 +214,6 @@ public class MainActivity extends Activity {
     }
 
     // ACCESS CHECK
-
     private void checkAccess(Runnable success) {
         if (isAdmin()) {
             accessActive = true;
@@ -253,7 +262,6 @@ public class MainActivity extends Activity {
     }
 
     // LOGIN
-
     private void loginScreen() {
         startPage("♛ VEXOIC");
         page.addView(label("LIVE • STREAM • GROW",12,RED));
@@ -324,7 +332,6 @@ public class MainActivity extends Activity {
     }
 
     // USER DASHBOARD
-
     private void userDashboard() {
         FirebaseUser u = auth.getCurrentUser();
 
@@ -372,7 +379,6 @@ public class MainActivity extends Activity {
     }
 
     // ADMIN DASHBOARD
-
     private void adminDashboard() {
         startPage("♛ VEXOIC ADMIN");
         addInstallButton();
@@ -394,7 +400,6 @@ public class MainActivity extends Activity {
     }
 
     // FREE FIRE
-
     private void openGame() {
         try {
             Intent launch = getPackageManager()
@@ -412,7 +417,6 @@ public class MainActivity extends Activity {
     }
 
     // SCREEN CAPTURE
-
     private void requestScreenCapture() {
         if (!hasAccess()) {
             toast("Premium প্রয়োজন");
@@ -474,7 +478,6 @@ public class MainActivity extends Activity {
     }
 
     // FLOATING PANEL
-
     private void startFloatingPanel() {
         if (!hasAccess()) {
             toast("Premium প্রয়োজন");
@@ -511,7 +514,6 @@ public class MainActivity extends Activity {
     }
 
     // BROADCAST STUDIO
-
     private void broadcastStudio() {
         if (!hasAccess()) {
             premiumPage();
@@ -590,7 +592,6 @@ public class MainActivity extends Activity {
     }
 
     // RENDER ALL TEAMS
-
     private void renderTeams() {
         teamList.removeAllViews();
 
@@ -693,8 +694,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // SAVE ONE TEAM
-
+    // SAVE ONE TEAM TO PRIVATE + PUBLIC DATABASE
     private void saveSingleTeam(int index,Button saveButton) {
         if (!hasAccess()) {
             saveButton.setEnabled(true);
@@ -712,21 +712,33 @@ public class MainActivity extends Activity {
         item.put("eliminated",t.eliminated);
 
         myTeams().child(String.valueOf(index)).setValue(item)
-            .addOnSuccessListener(v -> {
-                saveButton.setEnabled(true);
-                saveButton.setText("SAVED ✓");
+            .addOnSuccessListener(v ->
+                publicTeams().child(String.valueOf(index)).setValue(item)
+                    .addOnSuccessListener(publicResult -> {
+                        saveButton.setEnabled(true);
+                        saveButton.setText("SAVED ✓");
 
-                if (status != null)
-                    status.setText("TEAM "+(index+1)+" saved successfully");
+                        if (status != null)
+                            status.setText("TEAM "+(index+1)+" saved to public scoreboard");
 
-                toast("Team "+(index+1)+" Updated");
-            })
+                        toast("Team "+(index+1)+" Updated");
+                    })
+                    .addOnFailureListener(e -> {
+                        saveButton.setEnabled(true);
+                        saveButton.setText("PUBLIC SAVE FAILED - RETRY");
+
+                        if (status != null)
+                            status.setText("Public scoreboard save failed: "+e.getMessage());
+
+                        toast("Public scoreboard save failed");
+                    })
+            )
             .addOnFailureListener(e -> {
                 saveButton.setEnabled(true);
                 saveButton.setText("SAVE FAILED - RETRY");
 
                 if (status != null)
-                    status.setText("Save failed: "+e.getMessage());
+                    status.setText("Private save failed: "+e.getMessage());
             });
     }
 
@@ -764,8 +776,7 @@ public class MainActivity extends Activity {
         },5000);
     }
 
-    // SAVE ALL TEAMS
-
+    // SAVE ALL TEAMS TO PRIVATE + PUBLIC DATABASE
     private void saveTeams() {
         if (!hasAccess()) {
             toast("Premium প্রয়োজন");
@@ -788,13 +799,17 @@ public class MainActivity extends Activity {
 
         myTeams().setValue(data)
             .addOnSuccessListener(v ->
-                status.setText("All 12 teams saved successfully!"))
+                publicTeams().setValue(data)
+                    .addOnSuccessListener(publicResult ->
+                        status.setText("All 12 teams saved to public scoreboard!"))
+                    .addOnFailureListener(e ->
+                        status.setText("Public scoreboard save failed: "+e.getMessage()))
+            )
             .addOnFailureListener(e ->
-                status.setText("Save failed: "+e.getMessage()));
+                status.setText("Private save failed: "+e.getMessage()));
     }
 
     // PREMIUM PAGE
-
     private void premiumPage() {
         startPage("VEXOIC PREMIUM");
 
@@ -817,7 +832,6 @@ public class MainActivity extends Activity {
     }
 
     // ADMIN REQUESTS
-
     private void adminRequests() {
         if (!isAdmin()) {
             toast("Admin access required");
