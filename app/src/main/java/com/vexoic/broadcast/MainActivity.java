@@ -13,12 +13,11 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.*;
 import android.text.*;
+
 import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
 import com.google.firebase.functions.FirebaseFunctions;
-import org.json.JSONObject;
-import java.net.*;
-import java.io.*;
+
 import java.util.*;
 
 public class MainActivity extends Activity {
@@ -68,6 +67,8 @@ public class MainActivity extends Activity {
         if (auth.getCurrentUser() == null) {
             loginScreen();
         } else if (isAdmin()) {
+            accessActive = true;
+            accessPlan = "admin";
             adminDashboard();
         } else {
             checkAccess(() -> userDashboard());
@@ -78,11 +79,11 @@ public class MainActivity extends Activity {
         return (int)(n * getResources().getDisplayMetrics().density + .5f);
     }
 
-    private GradientDrawable shape(int color, int stroke) {
+    private GradientDrawable shape(int color,int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(15));
-        if (stroke != 0) d.setStroke(dp(1), stroke);
+        if (stroke != 0) d.setStroke(dp(1),stroke);
         return d;
     }
 
@@ -109,7 +110,7 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private EditText input(String hint, boolean password) {
+    private EditText input(String hint,boolean password) {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setTextColor(WHITE);
@@ -117,7 +118,9 @@ public class MainActivity extends Activity {
         e.setSingleLine(true);
         e.setBackground(shape(CARD,0));
         e.setInputType(password ? 129 : 33);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,dp(50));
+
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1,dp(50));
         lp.topMargin = dp(8);
         page.addView(e,lp);
         return e;
@@ -131,7 +134,9 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTypeface(null,Typeface.BOLD);
         b.setBackground(shape(color,color));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,dp(48));
+
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1,dp(48));
         lp.topMargin = dp(8);
         parent.addView(b,lp);
         return b;
@@ -144,7 +149,9 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
         b.setBackground(shape(color,color));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,dp(44),1);
+
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(0,dp(44),1);
         lp.setMargins(dp(3),dp(3),dp(3),dp(3));
         parent.addView(b,lp);
         return b;
@@ -157,7 +164,9 @@ public class MainActivity extends Activity {
         c.setBackground(shape(CARD,accent));
         c.addView(label(title,16,accent));
         c.addView(label(detail,13,WHITE));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
+
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1,-2);
         lp.topMargin = dp(10);
         page.addView(c,lp);
     }
@@ -174,8 +183,11 @@ public class MainActivity extends Activity {
     private DatabaseReference myTeams() {
         FirebaseUser u = auth.getCurrentUser();
         if (u == null) return db.child("invalid");
-        return db.child("users").child(u.getUid())
-                .child("broadcast").child("teams");
+
+        return db.child("users")
+            .child(u.getUid())
+            .child("broadcast")
+            .child("teams");
     }
 
     private void openLink(String url) {
@@ -211,7 +223,7 @@ public class MainActivity extends Activity {
 
                     Object expiry = data.get("expiresAt");
                     expiresAt = expiry instanceof Number
-                            ? ((Number)expiry).longValue() : 0;
+                        ? ((Number)expiry).longValue() : 0;
 
                     success.run();
                 } catch (Exception e) {
@@ -222,7 +234,7 @@ public class MainActivity extends Activity {
             })
             .addOnFailureListener(e -> {
                 accessActive = false;
-                toast("Access check failed: " + e.getMessage());
+                toast("Access check failed: "+e.getMessage());
                 userDashboard();
             });
     }
@@ -234,6 +246,7 @@ public class MainActivity extends Activity {
 
     private String expiryText() {
         if (expiresAt <= 0) return "সময় পাওয়া যায়নি";
+
         return new java.text.SimpleDateFormat(
             "dd MMM yyyy, hh:mm a",Locale.getDefault()
         ).format(new Date(expiresAt));
@@ -261,7 +274,9 @@ public class MainActivity extends Activity {
                     } else {
                         checkAccess(() -> userDashboard());
                     }
-                } else toast("Login failed");
+                } else {
+                    toast("Login failed");
+                }
             })
         );
 
@@ -284,7 +299,9 @@ public class MainActivity extends Activity {
                                 .child("email").setValue(u.getEmail());
                             checkAccess(() -> userDashboard());
                         }
-                    } else toast("Account তৈরি হয়নি: "+task.getException());
+                    } else {
+                        toast("Account তৈরি হয়নি: "+task.getException());
+                    }
                 });
         });
 
@@ -310,6 +327,7 @@ public class MainActivity extends Activity {
 
     private void userDashboard() {
         FirebaseUser u = auth.getCurrentUser();
+
         if (u == null) {
             loginScreen();
             return;
@@ -321,9 +339,10 @@ public class MainActivity extends Activity {
         card("WELCOME BACK",u.getEmail(),RED);
 
         String plan = accessPlan.toUpperCase(Locale.ROOT);
+
         card("YOUR ACCESS",
             hasAccess()
-                ? plan + " • Expires: " + expiryText()
+                ? plan+" • Expires: "+expiryText()
                 : "Trial/Premium শেষ হয়েছে। Premium প্রয়োজন।",
             hasAccess() ? GOLD : RED);
 
@@ -342,7 +361,8 @@ public class MainActivity extends Activity {
         premium.setOnClickListener(v -> premiumPage());
 
         Button refresh = button("REFRESH ACCESS",CARD,page);
-        refresh.setOnClickListener(v -> checkAccess(() -> userDashboard()));
+        refresh.setOnClickListener(v ->
+            checkAccess(() -> userDashboard()));
 
         Button logout = button("LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
@@ -379,10 +399,12 @@ public class MainActivity extends Activity {
         try {
             Intent launch = getPackageManager()
                 .getLaunchIntentForPackage("com.dts.freefireth");
+
             if (launch == null) {
                 toast("Free Fire ইনস্টল পাওয়া যায়নি");
                 return;
             }
+
             startActivity(launch);
         } catch (Exception e) {
             toast("Free Fire চালু হয়নি");
@@ -400,10 +422,12 @@ public class MainActivity extends Activity {
         try {
             MediaProjectionManager manager =
                 (MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
+
             if (manager == null) {
                 toast("Screen Capture unavailable");
                 return;
             }
+
             startActivityForResult(
                 manager.createScreenCaptureIntent(),
                 SCREEN_CAPTURE_REQUEST
@@ -423,9 +447,13 @@ public class MainActivity extends Activity {
                 return;
             }
 
-            Intent serviceIntent = new Intent(this,BroadcastService.class);
-            serviceIntent.putExtra(BroadcastService.EXTRA_RESULT_CODE,resultCode);
-            serviceIntent.putExtra(BroadcastService.EXTRA_RESULT_DATA,data);
+            Intent serviceIntent =
+                new Intent(this,BroadcastService.class);
+
+            serviceIntent.putExtra(
+                BroadcastService.EXTRA_RESULT_CODE,resultCode);
+            serviceIntent.putExtra(
+                BroadcastService.EXTRA_RESULT_DATA,data);
 
             try {
                 if (Build.VERSION.SDK_INT >= 26)
@@ -464,7 +492,13 @@ public class MainActivity extends Activity {
         }
 
         try {
-            startService(new Intent(this,FloatingControlService.class));
+            Intent service = new Intent(this,FloatingControlService.class);
+
+            if (Build.VERSION.SDK_INT >= 26)
+                startForegroundService(service);
+            else
+                startService(service);
+
             toast("Floating Control Service চালু হয়েছে");
         } catch (Exception e) {
             toast("Panel চালু হয়নি: "+e.getMessage());
@@ -485,6 +519,7 @@ public class MainActivity extends Activity {
         }
 
         startPage("VEXOIC BROADCAST STUDIO");
+
         card("12 TEAM CONTROL",
             "প্রত্যেক ইউজারের আলাদা Team Data",GOLD);
 
@@ -510,7 +545,7 @@ public class MainActivity extends Activity {
         teamList.setOrientation(1);
         page.addView(teamList);
 
-        Button save = button("SAVE & UPDATE",RED,page);
+        Button save = button("SAVE ALL 12 TEAMS",RED,page);
         save.setOnClickListener(v -> saveTeams());
 
         Button back = button("BACK",CARD,page);
@@ -554,6 +589,8 @@ public class MainActivity extends Activity {
         });
     }
 
+    // RENDER ALL TEAMS
+
     private void renderTeams() {
         teamList.removeAllViews();
 
@@ -566,7 +603,8 @@ public class MainActivity extends Activity {
             box.setPadding(dp(10),dp(8),dp(10),dp(8));
             box.setBackground(shape(CARD,t.eliminated ? RED : GOLD));
 
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1,-2);
+            LinearLayout.LayoutParams bp =
+                new LinearLayout.LayoutParams(-1,-2);
             bp.topMargin = dp(8);
             teamList.addView(box,bp);
 
@@ -578,7 +616,7 @@ public class MainActivity extends Activity {
             name.setHint("Team Name");
             name.setSingleLine(true);
             name.setBackground(shape(BG,0));
-            box.addView(name);
+            box.addView(name,new LinearLayout.LayoutParams(-1,dp(48)));
 
             name.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
@@ -594,7 +632,7 @@ public class MainActivity extends Activity {
             logo.setTextColor(WHITE);
             logo.setSingleLine(true);
             logo.setBackground(shape(BG,0));
-            box.addView(logo);
+            box.addView(logo,new LinearLayout.LayoutParams(-1,dp(48)));
 
             logo.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
@@ -615,6 +653,7 @@ public class MainActivity extends Activity {
 
             Button minus = smallButton("−",CARD,actions);
             Button plus = smallButton("+ KILL",GOLD,actions);
+
             Button elim = smallButton(
                 t.eliminated ? "REACTIVATE" : "ELIMINATED",
                 t.eliminated ? CARD : RED,actions);
@@ -636,13 +675,64 @@ public class MainActivity extends Activity {
                 x.eliminated = !x.eliminated;
                 updateCount(count,index);
                 elim.setText(x.eliminated ? "REACTIVATE" : "ELIMINATED");
+
                 if (x.eliminated) showElimination(x.name);
+            });
+
+            Button saveOne = button("SAVE TEAM "+(index+1),GOLD,box);
+
+            saveOne.setOnClickListener(v -> {
+                teams.get(index).name = name.getText().toString().trim();
+                teams.get(index).logo = logo.getText().toString().trim();
+
+                saveOne.setText("SAVING...");
+                saveOne.setEnabled(false);
+
+                saveSingleTeam(index,saveOne);
             });
         }
     }
 
+    // SAVE ONE TEAM
+
+    private void saveSingleTeam(int index,Button saveButton) {
+        if (!hasAccess()) {
+            saveButton.setEnabled(true);
+            saveButton.setText("SAVE TEAM "+(index+1));
+            toast("Premium প্রয়োজন");
+            return;
+        }
+
+        Team t = teams.get(index);
+
+        Map<String,Object> item = new HashMap<>();
+        item.put("name",t.name);
+        item.put("logo",t.logo);
+        item.put("kills",t.kills);
+        item.put("eliminated",t.eliminated);
+
+        myTeams().child(String.valueOf(index)).setValue(item)
+            .addOnSuccessListener(v -> {
+                saveButton.setEnabled(true);
+                saveButton.setText("SAVED ✓");
+
+                if (status != null)
+                    status.setText("TEAM "+(index+1)+" saved successfully");
+
+                toast("Team "+(index+1)+" Updated");
+            })
+            .addOnFailureListener(e -> {
+                saveButton.setEnabled(true);
+                saveButton.setText("SAVE FAILED - RETRY");
+
+                if (status != null)
+                    status.setText("Save failed: "+e.getMessage());
+            });
+    }
+
     private void updateCount(TextView view,int index) {
         Team t = teams.get(index);
+
         view.setText("KILLS: "+t.kills+
             (t.eliminated ? " • ELIMINATED" : ""));
     }
@@ -659,11 +749,13 @@ public class MainActivity extends Activity {
 
         AlertDialog dialog = new AlertDialog.Builder(this)
             .setView(view).create();
+
         dialog.show();
 
         view.setScaleX(.3f);
         view.setScaleY(.3f);
         view.setAlpha(0f);
+
         view.animate().scaleX(1f).scaleY(1f).alpha(1f)
             .setDuration(500).start();
 
@@ -672,6 +764,8 @@ public class MainActivity extends Activity {
         },5000);
     }
 
+    // SAVE ALL TEAMS
+
     private void saveTeams() {
         if (!hasAccess()) {
             toast("Premium প্রয়োজন");
@@ -679,7 +773,7 @@ public class MainActivity extends Activity {
             return;
         }
 
-        status.setText("Saving...");
+        status.setText("Saving all teams...");
 
         ArrayList<Map<String,Object>> data = new ArrayList<>();
 
@@ -693,7 +787,8 @@ public class MainActivity extends Activity {
         }
 
         myTeams().setValue(data)
-            .addOnSuccessListener(v -> status.setText("Saved successfully!"))
+            .addOnSuccessListener(v ->
+                status.setText("All 12 teams saved successfully!"))
             .addOnFailureListener(e ->
                 status.setText("Save failed: "+e.getMessage()));
     }
@@ -763,7 +858,8 @@ public class MainActivity extends Activity {
                         box.setPadding(dp(12),dp(10),dp(12),dp(10));
                         box.setBackground(shape(CARD,GOLD));
 
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
+                        LinearLayout.LayoutParams lp =
+                            new LinearLayout.LayoutParams(-1,-2);
                         lp.topMargin = dp(10);
                         list.addView(box,lp);
 
@@ -805,6 +901,7 @@ public class MainActivity extends Activity {
             .addOnSuccessListener(result -> {
                 db.child("premiumRequests").child(uid)
                     .child("status").setValue("approved");
+
                 toast("Premium approved!");
                 adminRequests();
             })
