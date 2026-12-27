@@ -3,24 +3,35 @@
   "rules": {
     ".read": false,
     ".write": false,
+
     "subscriptions": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2')",
-        ".write": false
+        ".write": "auth != null && (auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2' || (auth.uid === $uid && !data.exists() && newData.child('plan').val() === 'trial' && newData.child('status').val() === 'active' && newData.child('startedAt').val() <= now && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 172800000))"
       }
     },
+
     "users": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2')",
         ".write": "auth != null && (auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2' || (auth.uid === $uid && root.child('subscriptions').child($uid).child('status').val() === 'active' && root.child('subscriptions').child($uid).child('expiresAt').val() > now))"
       }
     },
+
     "premiumRequests": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2')",
-        ".write": "auth != null && (auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2' || (auth.uid === $uid && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending'))"
+        ".write": "auth != null && (auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2' || (auth.uid === $uid && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending' && (data.child('status').val() !== 'pending' || !data.exists()) && (newData.child('days').val() === 7 || newData.child('days').val() === 30) && newData.child('amount').val() === (newData.child('days').val() === 7 ? 160 : 350) && (newData.child('paymentMethod').val() === 'bkash' || newData.child('paymentMethod').val() === 'nagad')))"
       }
     },
+
+    "publicBroadcast": {
+      "$uid": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === $uid && root.child('subscriptions').child($uid).child('status').val() === 'active' && root.child('subscriptions').child($uid).child('expiresAt').val() > now"
+      }
+    },
+
     "broadcast": {
       "state": {
         ".read": "auth != null && auth.uid === 'm3fZtpCcXibxOwCQK7sgXURSvFz2'",
