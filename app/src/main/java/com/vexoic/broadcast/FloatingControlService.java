@@ -6,11 +6,9 @@ import android.content.*;
 import android.content.pm.ServiceInfo;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
 import android.view.*;
-import android.view.WindowManager;
 import android.widget.*;
 
 import com.google.firebase.auth.FirebaseAuth;
@@ -30,8 +28,8 @@ public class FloatingControlService extends Service {
     private View overlay;
     private TextView collapsedView, statusText;
     private WindowManager.LayoutParams panelParams;
-    private LinearLayout teamContainer;
 
+    private LinearLayout teamContainer;
     private DatabaseReference teamsRef, publicTeamsRef;
     private ValueEventListener teamListener;
 
@@ -90,7 +88,6 @@ public class FloatingControlService extends Service {
     public void onCreate() {
         super.onCreate();
 
-        // Start foreground immediately
         createNotificationChannel();
 
         Notification notification = new Notification.Builder(this,CHANNEL)
@@ -142,7 +139,7 @@ public class FloatingControlService extends Service {
                 "VEXOIC Floating Panel",
                 NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("Keeps VEXOIC floating controls active");
+            channel.setDescription("VEXOIC controller service");
             channel.setShowBadge(false);
 
             NotificationManager manager =
@@ -151,6 +148,12 @@ public class FloatingControlService extends Service {
             if (manager != null)
                 manager.createNotificationChannel(channel);
         }
+    }
+
+    private int overlayType() {
+        return Build.VERSION.SDK_INT >= 26
+            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            : WindowManager.LayoutParams.TYPE_PHONE;
     }
 
     private void createPanel() {
@@ -185,10 +188,6 @@ public class FloatingControlService extends Service {
 
         overlay = panel;
 
-        int type = Build.VERSION.SDK_INT >= 26
-            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            : WindowManager.LayoutParams.TYPE_PHONE;
-
         int sw = getResources().getDisplayMetrics().widthPixels;
         int sh = getResources().getDisplayMetrics().heightPixels;
 
@@ -196,9 +195,11 @@ public class FloatingControlService extends Service {
         int h = Math.min((int)(sh*.60f),dp(520));
 
         panelParams = new WindowManager.LayoutParams(
-            w,h,type,
+            w,h,
+            overlayType(),
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL |
+            WindowManager.LayoutParams.FLAG_SECURE,
             PixelFormat.TRANSLUCENT
         );
 
@@ -258,15 +259,13 @@ public class FloatingControlService extends Service {
             collapsedView.setGravity(Gravity.CENTER);
             collapsedView.setBackground(bg(0xffd71935,0xffffc52b));
 
-            int type = Build.VERSION.SDK_INT >= 26
-                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                : WindowManager.LayoutParams.TYPE_PHONE;
-
             WindowManager.LayoutParams p =
                 new WindowManager.LayoutParams(
-                    dp(48),dp(48),type,
+                    dp(48),dp(48),
+                    overlayType(),
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
+                    WindowManager.LayoutParams.FLAG_SECURE,
                     PixelFormat.TRANSLUCENT
                 );
 
@@ -302,17 +301,20 @@ public class FloatingControlService extends Service {
 
                 for (int i=0;i<12;i++) {
                     DataSnapshot s = snapshot.child(String.valueOf(i));
+
                     Map<String,Object> t = new HashMap<>();
 
                     String name = s.child("name").getValue(String.class);
                     String logo = s.child("logo").getValue(String.class);
                     Long kills = s.child("kills").getValue(Long.class);
-                    Boolean eliminated = s.child("eliminated").getValue(Boolean.class);
+                    Boolean eliminated =
+                        s.child("eliminated").getValue(Boolean.class);
 
                     t.put("name",name == null ? "TEAM "+(i+1) : name);
                     t.put("logo",logo == null ? "" : logo);
                     t.put("kills",kills == null ? 0 : kills.intValue());
                     t.put("eliminated",eliminated != null && eliminated);
+
                     teams.add(t);
                 }
 
@@ -322,7 +324,7 @@ public class FloatingControlService extends Service {
 
             @Override
             public void onCancelled(DatabaseError e) {
-                statusText.setText("Database Error: "+e.getMessage());
+                statusText.setText("Database Error");
             }
         };
 
@@ -348,10 +350,12 @@ public class FloatingControlService extends Service {
 
             card.addView(text("TEAM "+(i+1),12,0xffffc52b));
 
-            EditText name = input("Team Name",String.valueOf(team.get("name")));
+            EditText name = input(
+                "Team Name",String.valueOf(team.get("name")));
             card.addView(name,new LinearLayout.LayoutParams(-1,dp(39)));
 
-            EditText logo = input("Team Logo URL",String.valueOf(team.get("logo")));
+            EditText logo = input(
+                "Team Logo URL",String.valueOf(team.get("logo")));
             card.addView(logo,new LinearLayout.LayoutParams(-1,dp(39)));
 
             TextView killsText = text(
@@ -376,12 +380,15 @@ public class FloatingControlService extends Service {
 
             minus.setOnClickListener(v -> {
                 int k = ((Number)teams.get(index).get("kills")).intValue();
-                teams.get(index).put("kills",Math.max(0,k-1));
-                killsText.setText("KILLS: "+Math.max(0,k-1));
+                k = Math.max(0,k-1);
+                teams.get(index).put("kills",k);
+                killsText.setText("KILLS: "+k);
             });
 
             plus.setOnClickListener(v -> {
-                if (Boolean.TRUE.equals(teams.get(index).get("eliminated"))) return;
+                if (Boolean.TRUE.equals(
+                    teams.get(index).get("eliminated"))) return;
+
                 int k = ((Number)teams.get(index).get("kills")).intValue()+1;
                 teams.get(index).put("kills",k);
                 killsText.setText("KILLS: "+k);
@@ -390,17 +397,22 @@ public class FloatingControlService extends Service {
             eliminated.setOnClickListener(v -> {
                 boolean old = Boolean.TRUE.equals(
                     teams.get(index).get("eliminated"));
+
                 teams.get(index).put("eliminated",!old);
                 eliminated.setText(old ? "ELIMINATED" : "REACTIVATE");
             });
 
             Button save = button("SAVE TEAM "+(i+1),0xffffc52b);
             card.addView(save,new LinearLayout.LayoutParams(-1,dp(38)));
-            save.setOnClickListener(v -> saveTeam(index,name,logo,save));
+
+            save.setOnClickListener(v ->
+                saveTeam(index,name,logo,save));
         }
     }
 
-    private void saveTeam(int index,EditText name,EditText logo,Button save) {
+    private void saveTeam(
+        int index,EditText name,EditText logo,Button save) {
+
         Map<String,Object> team = teams.get(index);
 
         team.put("name",name.getText().toString().trim());
@@ -442,22 +454,18 @@ public class FloatingControlService extends Service {
     }
 
     @Override
-    public void onTaskRemoved(Intent rootIntent) {
-        super.onTaskRemoved(rootIntent);
-        // Keep the foreground service alive when app task is removed.
-    }
-
-    @Override
     public void onDestroy() {
         if (teamsRef != null && teamListener != null)
             teamsRef.removeEventListener(teamListener);
 
         if (wm != null && overlay != null) {
-            try { wm.removeView(overlay); } catch (Exception ignored) {}
+            try { wm.removeView(overlay); }
+            catch (Exception ignored) {}
         }
 
         if (wm != null && collapsedView != null) {
-            try { wm.removeView(collapsedView); } catch (Exception ignored) {}
+            try { wm.removeView(collapsedView); }
+            catch (Exception ignored) {}
         }
 
         stopForeground(true);
