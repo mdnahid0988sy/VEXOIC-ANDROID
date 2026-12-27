@@ -10,15 +10,13 @@
     </queries>
 
     <application
-        android:allowBackup="false"
+        android:allowBackup="true"
         android:label="VEXOIC"
-        android:icon="@drawable/vexoic_logo"
-        android:roundIcon="@drawable/vexoic_logo"
-        android:theme="@android:style/Theme.Material.NoActionBar"
-        android:usesCleartextTraffic="false">
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
-            android:name="com.vexoic.broadcast.MainActivity"
+            android:name=".MainActivity"
             android:exported="true">
 
             <intent-filter>
@@ -29,4 +27,5 @@
         </activity>
 
     </application>
+
 </manifest>
