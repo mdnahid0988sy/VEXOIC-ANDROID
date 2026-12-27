@@ -1,4 +1,3 @@
-
 package com.vexoic.broadcast;
 
 import android.app.Service;
@@ -35,22 +34,32 @@ public class FloatingControlService extends Service {
 
     private WindowManager wm;
     private View overlay;
+    private TextView collapsedView;
+    private WindowManager.LayoutParams panelParams;
+
     private LinearLayout teamContainer;
     private TextView statusText;
+
     private DatabaseReference teamsRef;
     private ValueEventListener teamListener;
 
-    private final ArrayList<Map<String,Object>> teams = new ArrayList<>();
+    private final ArrayList<Map<String,Object>> teams =
+        new ArrayList<>();
 
     private int dp(float n) {
-        return (int)(n * getResources().getDisplayMetrics().density + .5f);
+        return (int)(n * getResources()
+            .getDisplayMetrics().density + .5f);
     }
 
     private GradientDrawable bg(int color,int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(12));
-        if (stroke != 0) d.setStroke(dp(1),stroke);
+
+        if (stroke != 0) {
+            d.setStroke(dp(1),stroke);
+        }
+
         return d;
     }
 
@@ -70,7 +79,8 @@ public class FloatingControlService extends Service {
         b.setTextSize(11);
         b.setAllCaps(false);
         b.setTypeface(null,Typeface.BOLD);
-        b.setTextColor(color == 0xffffc52b ? Color.BLACK : Color.WHITE);
+        b.setTextColor(color == 0xffffc52b
+            ? Color.BLACK : Color.WHITE);
         b.setBackground(bg(color,0xffd71935));
         return b;
     }
@@ -123,26 +133,36 @@ public class FloatingControlService extends Service {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView title = text("♛ VEXOIC • 12 TEAM",12,Color.WHITE);
-        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView title = text(
+            "♛ VEXOIC • 12 TEAM",12,Color.WHITE);
+
+        header.addView(title,
+            new LinearLayout.LayoutParams(0,-2,1));
+
+        Button collapse = button("−",0xff414654);
+        header.addView(collapse,
+            new LinearLayout.LayoutParams(dp(35),dp(35)));
 
         Button close = button("X",0xffd71935);
-        header.addView(close,new LinearLayout.LayoutParams(dp(35),dp(35)));
+        header.addView(close,
+            new LinearLayout.LayoutParams(dp(35),dp(35)));
 
         panel.addView(header);
 
-        statusText = text("Loading teams...",10,0xffffc52b);
+        statusText = text(
+            "Loading teams...",10,0xffffc52b);
+
         panel.addView(statusText);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
 
         teamContainer = new LinearLayout(this);
         teamContainer.setOrientation(1);
 
         scroll.addView(teamContainer);
 
-        panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        panel.addView(scroll,
+            new LinearLayout.LayoutParams(-1,0,1));
 
         overlay = panel;
 
@@ -156,7 +176,6 @@ public class FloatingControlService extends Service {
         int screenWidth =
             getResources().getDisplayMetrics().widthPixels;
 
-        // SMALL FLOATING PANEL
         int panelWidth = Math.min(
             screenWidth - dp(32),
             dp(300)
@@ -167,25 +186,24 @@ public class FloatingControlService extends Service {
             dp(520)
         );
 
-        WindowManager.LayoutParams params =
-            new WindowManager.LayoutParams(
-                panelWidth,
-                panelHeight,
-                type,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-                PixelFormat.TRANSLUCENT
-            );
+        panelParams = new WindowManager.LayoutParams(
+            panelWidth,
+            panelHeight,
+            type,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        );
 
-        params.gravity = Gravity.TOP | Gravity.RIGHT;
-        params.x = dp(8);
-        params.y = dp(65);
+        panelParams.gravity = Gravity.TOP | Gravity.RIGHT;
+        panelParams.x = dp(8);
+        panelParams.y = dp(65);
 
-        params.softInputMode =
+        panelParams.softInputMode =
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 
         try {
-            wm.addView(overlay,params);
+            wm.addView(overlay,panelParams);
         } catch (Exception e) {
             Toast.makeText(this,
                 "Panel open failed: "+e.getMessage(),
@@ -196,6 +214,8 @@ public class FloatingControlService extends Service {
 
         close.setOnClickListener(v -> stopSelf());
 
+        collapse.setOnClickListener(v -> collapsePanel());
+
         title.setOnTouchListener(new View.OnTouchListener() {
             int startX,startY;
             float touchX,touchY;
@@ -205,7 +225,8 @@ public class FloatingControlService extends Service {
 
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
                     WindowManager.LayoutParams p =
-                        (WindowManager.LayoutParams)overlay.getLayoutParams();
+                        (WindowManager.LayoutParams)
+                            overlay.getLayoutParams();
 
                     startX = p.x;
                     startY = p.y;
@@ -216,10 +237,14 @@ public class FloatingControlService extends Service {
 
                 if (event.getAction() == MotionEvent.ACTION_MOVE) {
                     WindowManager.LayoutParams p =
-                        (WindowManager.LayoutParams)overlay.getLayoutParams();
+                        (WindowManager.LayoutParams)
+                            overlay.getLayoutParams();
 
-                    p.x = startX + (int)(touchX-event.getRawX());
-                    p.y = startY + (int)(event.getRawY()-touchY);
+                    p.x = startX +
+                        (int)(touchX-event.getRawX());
+
+                    p.y = startY +
+                        (int)(event.getRawY()-touchY);
 
                     wm.updateViewLayout(overlay,p);
                     return true;
@@ -228,6 +253,67 @@ public class FloatingControlService extends Service {
                 return false;
             }
         });
+    }
+
+    private void collapsePanel() {
+        if (overlay == null || collapsedView != null) return;
+
+        try {
+            wm.removeView(overlay);
+
+            collapsedView = new TextView(this);
+            collapsedView.setText("V");
+            collapsedView.setTextColor(Color.WHITE);
+            collapsedView.setTextSize(18);
+            collapsedView.setTypeface(null,Typeface.BOLD);
+            collapsedView.setGravity(Gravity.CENTER);
+            collapsedView.setBackground(
+                bg(0xffd71935,0xffffc52b));
+
+            int type = Build.VERSION.SDK_INT >= 26
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+
+            WindowManager.LayoutParams mini =
+                new WindowManager.LayoutParams(
+                    dp(48),
+                    dp(48),
+                    type,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT
+                );
+
+            mini.gravity = Gravity.TOP | Gravity.RIGHT;
+            mini.x = dp(8);
+            mini.y = dp(75);
+
+            wm.addView(collapsedView,mini);
+
+            collapsedView.setOnClickListener(
+                v -> expandPanel());
+
+        } catch (Exception e) {
+            Toast.makeText(this,
+                "Panel minimize failed",
+                Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void expandPanel() {
+        if (collapsedView == null || overlay == null) return;
+
+        try {
+            wm.removeView(collapsedView);
+            collapsedView = null;
+
+            wm.addView(overlay,panelParams);
+
+        } catch (Exception e) {
+            Toast.makeText(this,
+                "Panel restore failed",
+                Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void loadTeams() {
@@ -373,7 +459,8 @@ public class FloatingControlService extends Service {
 
                 teams.get(index).put("kills",k+1);
 
-                killsText.setText("KILLS: "+(k+1));
+                killsText.setText(
+                    "KILLS: "+(k+1));
             });
 
             eliminated.setOnClickListener(v -> {
@@ -438,7 +525,8 @@ public class FloatingControlService extends Service {
     }
 
     @Override
-    public int onStartCommand(Intent intent,int flags,int startId) {
+    public int onStartCommand(
+        Intent intent,int flags,int startId) {
         return START_NOT_STICKY;
     }
 
@@ -453,6 +541,13 @@ public class FloatingControlService extends Service {
             try {
                 wm.removeView(overlay);
             } catch (Exception ignored) {}
+        }
+
+        if (wm != null && collapsedView != null) {
+            try {
+                wm.removeView(collapsedView);
+            } catch (Exception ignored) {}
+            collapsedView = null;
         }
 
         super.onDestroy();
