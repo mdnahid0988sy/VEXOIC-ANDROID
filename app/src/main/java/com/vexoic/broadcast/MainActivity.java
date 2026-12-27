@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.widget.*;
 import android.text.*;
 import android.net.Uri;
+import android.provider.Settings;
 
 import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
@@ -458,6 +459,40 @@ public class MainActivity extends Activity {
         toast("Screen Capture Stopped");
     }
 
+    // FLOATING CONTROL PANEL
+
+    private void startFloatingPanel() {
+        if (!isAdmin()) {
+            toast("শুধু Admin চালু করতে পারবে");
+            return;
+        }
+
+        if (!Settings.canDrawOverlays(this)) {
+            Intent intent = new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName())
+            );
+            startActivity(intent);
+            toast("VEXOIC-এর Display over other apps অনুমতি চালু করো");
+            return;
+        }
+
+        try {
+            Intent service = new Intent(
+                this,FloatingControlService.class
+            );
+            startService(service);
+            toast("Floating Control Panel চালু হয়েছে");
+        } catch (Exception e) {
+            toast("Panel চালু হয়নি: " + e.getMessage());
+        }
+    }
+
+    private void stopFloatingPanel() {
+        stopService(new Intent(this,FloatingControlService.class));
+        toast("Floating Panel বন্ধ হয়েছে");
+    }
+
     // BROADCAST STUDIO
 
     private void broadcastStudio() {
@@ -479,6 +514,16 @@ public class MainActivity extends Activity {
         Button stopCapture = button(
             "STOP SCREEN CAPTURE",CARD,page);
         stopCapture.setOnClickListener(v -> stopScreenCapture());
+
+        Button floating = button(
+            "START FLOATING CONTROL PANEL", GOLD, page
+        );
+        floating.setOnClickListener(v -> startFloatingPanel());
+
+        Button stopFloating = button(
+            "STOP FLOATING PANEL", CARD, page
+        );
+        stopFloating.setOnClickListener(v -> stopFloatingPanel());
 
         teamList = new LinearLayout(this);
         teamList.setOrientation(1);
