@@ -1,4 +1,3 @@
-
 package com.vexoic.broadcast;
 
 import android.app.*;
@@ -16,7 +15,6 @@ import android.text.*;
 
 import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
-import com.google.firebase.functions.FirebaseFunctions;
 
 import java.util.*;
 
@@ -36,7 +34,6 @@ public class MainActivity extends Activity {
 
     private FirebaseAuth auth;
     private DatabaseReference db;
-    private FirebaseFunctions functions;
 
     private LinearLayout page, teamList;
     private TextView status;
@@ -60,7 +57,6 @@ public class MainActivity extends Activity {
 
         auth = FirebaseAuth.getInstance();
         db = FirebaseDatabase.getInstance(DB_URL).getReference();
-        functions = FirebaseFunctions.getInstance("asia-southeast1");
 
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -197,7 +193,6 @@ public class MainActivity extends Activity {
             .child(u.getUid()).child("teams");
     }
 
-    // OVERLAY URL
     private String getOverlayUrl() {
         FirebaseUser u = auth.getCurrentUser();
         if (u == null) return "";
@@ -242,38 +237,62 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> openLink(APK_URL));
     }
 
+    // TRIAL AND PREMIUM ACCESS
     private void checkAccess(Runnable success) {
         if (isAdmin()) {
             accessActive = true;
             accessPlan = "admin";
+            expiresAt = Long.MAX_VALUE;
             success.run();
             return;
         }
 
-        functions.getHttpsCallable("getAccessStatus")
-            .call()
-            .addOnSuccessListener(result -> {
-                try {
-                    Map data = (Map)result.getData();
-                    accessActive = Boolean.TRUE.equals(data.get("active"));
-                    accessPlan = String.valueOf(data.get("plan"));
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            accessActive = false;
+            loginScreen();
+            return;
+        }
 
-                    Object expiry = data.get("expiresAt");
-                    expiresAt = expiry instanceof Number
-                        ? ((Number)expiry).longValue() : 0;
+        DatabaseReference ref = db.child("subscriptions").child(user.getUid());
 
-                    success.run();
-                } catch (Exception e) {
-                    accessActive = false;
-                    toast("Access status পড়া যায়নি");
-                    userDashboard();
-                }
-            })
-            .addOnFailureListener(e -> {
-                accessActive = false;
-                toast("Access check failed: "+e.getMessage());
-                userDashboard();
-            });
+        ref.get().addOnSuccessListener(snapshot -> {
+            if (!snapshot.exists()) {
+                long now = System.currentTimeMillis();
+
+                Map<String,Object> trial = new HashMap<>();
+                trial.put("plan","trial");
+                trial.put("status","active");
+                trial.put("startedAt",now);
+                trial.put("expiresAt",now + 172800000L);
+
+                ref.setValue(trial)
+                    .addOnSuccessListener(v -> checkAccess(success))
+                    .addOnFailureListener(e -> {
+                        accessActive = false;
+                        toast("Trial তৈরি হয়নি: " + e.getMessage());
+                        premiumPage();
+                    });
+                return;
+            }
+
+            String state = snapshot.child("status").getValue(String.class);
+            String plan = snapshot.child("plan").getValue(String.class);
+            Long expiry = snapshot.child("expiresAt").getValue(Long.class);
+
+            expiresAt = expiry == null ? 0 : expiry;
+            accessPlan = plan == null ? "none" : plan;
+
+            accessActive = "active".equals(state)
+                && expiresAt > System.currentTimeMillis();
+
+            success.run();
+
+        }).addOnFailureListener(e -> {
+            accessActive = false;
+            toast("Access check failed: " + e.getMessage());
+            premiumPage();
+        });
     }
 
     private boolean hasAccess() {
@@ -298,6 +317,7 @@ public class MainActivity extends Activity {
         EditText pass = input("Password",true);
 
         Button login = button("USER LOGIN",RED,page);
+
         login.setOnClickListener(v ->
             auth.signInWithEmailAndPassword(
                 email.getText().toString().trim(),
@@ -317,6 +337,7 @@ public class MainActivity extends Activity {
         );
 
         Button create = button("CREATE ACCOUNT",CARD,page);
+
         create.setOnClickListener(v -> {
             String e = email.getText().toString().trim();
             String p = pass.getText().toString();
@@ -330,13 +351,16 @@ public class MainActivity extends Activity {
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         FirebaseUser u = auth.getCurrentUser();
+
                         if (u != null) {
-                            db.child("users").child(u.getUid())
-                                .child("email").setValue(u.getEmail());
-                            checkAccess(() -> userDashboard());
+                            checkAccess(() -> {
+                                db.child("users").child(u.getUid())
+                                    .child("email").setValue(u.getEmail())
+                                    .addOnCompleteListener(saveTask -> userDashboard());
+                            });
                         }
                     } else {
-                        toast("Account তৈরি হয়নি: "+task.getException());
+                        toast("Account তৈরি হয়নি: " + task.getException());
                     }
                 });
         });
@@ -344,6 +368,7 @@ public class MainActivity extends Activity {
         card("ADMIN ACCESS","Administrator Login",GOLD);
 
         Button admin = button("ADMIN LOGIN",GOLD,page);
+
         admin.setOnClickListener(v ->
             auth.signInWithEmailAndPassword(
                 email.getText().toString().trim(),
@@ -382,6 +407,7 @@ public class MainActivity extends Activity {
             hasAccess() ? GOLD : RED);
 
         Button studio = button("OPEN BROADCAST STUDIO",RED,page);
+
         studio.setOnClickListener(v ->
             checkAccess(() -> {
                 if (hasAccess()) broadcastStudio();
@@ -517,6 +543,7 @@ public class MainActivity extends Activity {
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:"+getPackageName())
             );
+
             startActivity(intent);
             toast("VEXOIC-এর Display over other apps অনুমতি চালু করো");
             return;
@@ -553,7 +580,6 @@ public class MainActivity extends Activity {
         card("12 TEAM CONTROL",
             "প্রত্যেক ইউজারের আলাদা Team Data",GOLD);
 
-        // COPY OVERLAY URL BUTTON
         Button copyOverlay = button("COPY OVERLAY URL",GOLD,page);
         copyOverlay.setOnClickListener(v -> copyOverlayUrl());
 
@@ -726,7 +752,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // SAVE ONE TEAM TO PRIVATE + PUBLIC DATABASE
+    // SAVE ONE TEAM
     private void saveSingleTeam(int index,Button saveButton) {
         if (!hasAccess()) {
             saveButton.setEnabled(true);
@@ -808,7 +834,7 @@ public class MainActivity extends Activity {
         },5000);
     }
 
-    // SAVE ALL TEAMS TO PRIVATE + PUBLIC DATABASE
+    // SAVE ALL TEAMS
     private void saveTeams() {
         if (!hasAccess()) {
             toast("Premium প্রয়োজন");
@@ -846,18 +872,87 @@ public class MainActivity extends Activity {
         startPage("VEXOIC PREMIUM");
 
         card("2 DAY FREE TRIAL",
-            "নতুন অ্যাকাউন্টে একবার ২ দিনের Trial। Trial শেষ হলে Premium লাগবে।",GOLD);
+            "নতুন অ্যাকাউন্টে একবার ২ দিনের Trial।",GOLD);
 
         card("PREMIUM PLANS",
-            "৭ দিন অথবা ৩০ দিনের Premium। পেমেন্ট ও অনুমোদন অভিভাবকের সহায়তায় সম্পন্ন করো।",RED);
+            "৭ দিন: ৳১৬০  |  ৩০ দিন: ৳৩৫০",RED);
+
+        card("PAYMENT DETAILS",
+            "bKash: 01740745730\nNagad: 01870803145\nপেমেন্ট অভিভাবকের সহায়তায় সম্পন্ন করো। PIN/OTP কাউকে দেবে না।",GOLD);
+
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            loginScreen();
+            return;
+        }
+
+        Spinner plan = new Spinner(this);
+        plan.setAdapter(new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"7 Days - ৳160","30 Days - ৳350"}));
+        page.addView(plan,new LinearLayout.LayoutParams(-1,dp(48)));
+
+        Spinner method = new Spinner(this);
+        method.setAdapter(new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"bKash","Nagad"}));
+        page.addView(method,new LinearLayout.LayoutParams(-1,dp(48)));
+
+        EditText trx = input("Transaction ID (TrxID)",false);
+
+        Button send = button("SUBMIT PREMIUM REQUEST",RED,page);
+        send.setOnClickListener(v -> {
+            String transactionId = trx.getText().toString().trim();
+
+            if (transactionId.length() < 5) {
+                toast("Transaction ID লিখো");
+                return;
+            }
+
+            int days = plan.getSelectedItemPosition() == 0 ? 7 : 30;
+            int amount = days == 7 ? 160 : 350;
+
+            String paymentMethod = method.getSelectedItemPosition() == 0
+                ? "bkash" : "nagad";
+
+            DatabaseReference request = db.child("premiumRequests")
+                .child(user.getUid());
+
+            request.get().addOnSuccessListener(existing -> {
+                String old = existing.child("status").getValue(String.class);
+
+                if ("pending".equals(old)) {
+                    toast("তোমার Request Pending আছে");
+                    return;
+                }
+
+                Map<String,Object> data = new HashMap<>();
+                data.put("uid",user.getUid());
+                data.put("email",user.getEmail() == null ? "" : user.getEmail());
+                data.put("days",days);
+                data.put("amount",amount);
+                data.put("paymentMethod",paymentMethod);
+                data.put("transactionId",transactionId);
+                data.put("status","pending");
+                data.put("createdAt",System.currentTimeMillis());
+
+                request.setValue(data)
+                    .addOnSuccessListener(x -> {
+                        toast("Request জমা হয়েছে");
+                        userDashboard();
+                    })
+                    .addOnFailureListener(e ->
+                        toast("Request failed: " + e.getMessage()));
+            }).addOnFailureListener(e ->
+                toast("Request পড়া যায়নি: " + e.getMessage()));
+        });
 
         Button refresh = button("CHECK PREMIUM STATUS",GOLD,page);
         refresh.setOnClickListener(v ->
             checkAccess(() -> {
                 if (hasAccess()) userDashboard();
-                else toast("এখনো Premium Active হয়নি");
-            })
-        );
+                else toast("Premium Active হয়নি");
+            }));
 
         Button back = button("BACK",CARD,page);
         back.setOnClickListener(v -> userDashboard());
@@ -936,23 +1031,49 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> adminDashboard());
     }
 
+    // ADMIN APPROVAL
     private void approveRequest(String uid,int days) {
         if (!isAdmin()) return;
 
-        Map<String,Object> args = new HashMap<>();
-        args.put("uid",uid);
-        args.put("days",days);
+        if (days != 7 && days != 30) {
+            toast("Invalid plan");
+            return;
+        }
 
-        functions.getHttpsCallable("grantPremium").call(args)
-            .addOnSuccessListener(result -> {
-                db.child("premiumRequests").child(uid)
-                    .child("status").setValue("approved");
+        DatabaseReference req = db.child("premiumRequests").child(uid);
 
-                toast("Premium approved!");
-                adminRequests();
-            })
-            .addOnFailureListener(e ->
-                toast("Approval failed: "+e.getMessage()));
+        req.get().addOnSuccessListener(snapshot -> {
+            String state = snapshot.child("status").getValue(String.class);
+            Long savedDays = snapshot.child("days").getValue(Long.class);
+
+            if (!"pending".equals(state) || savedDays == null
+                || savedDays.intValue() != days) {
+                toast("Request Pending নেই বা Plan মেলেনি");
+                return;
+            }
+
+            long now = System.currentTimeMillis();
+
+            Map<String,Object> subscription = new HashMap<>();
+            subscription.put("plan",days + "_days");
+            subscription.put("status","active");
+            subscription.put("startedAt",now);
+            subscription.put("expiresAt",now + days * 86400000L);
+
+            Map<String,Object> updates = new HashMap<>();
+            updates.put("/subscriptions/" + uid,subscription);
+            updates.put("/premiumRequests/" + uid + "/status","approved");
+            updates.put("/premiumRequests/" + uid + "/approvedAt",now);
+
+            db.updateChildren(updates)
+                .addOnSuccessListener(v -> {
+                    toast("Premium approved");
+                    adminRequests();
+                })
+                .addOnFailureListener(e ->
+                    toast("Approval failed: " + e.getMessage()));
+        }).addOnFailureListener(e ->
+            toast("Request check failed: " + e.getMessage()));
     }
 
     private void rejectRequest(String uid) {
