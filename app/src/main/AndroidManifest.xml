@@ -12,8 +12,7 @@
     <application
         android:allowBackup="true"
         android:label="VEXOIC"
-        android:theme="@android:style/Theme.Material.NoActionBar"
-        android:usesCleartextTraffic="false">
+        android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
             android:name=".MainActivity"
@@ -27,4 +26,5 @@
         </activity>
 
     </application>
+
 </manifest>
