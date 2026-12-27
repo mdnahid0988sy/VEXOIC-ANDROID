@@ -39,6 +39,24 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Check Project Files
+        run: |
+          echo "PROJECT ROOT"
+          pwd
+          echo "PROJECT FILES"
+          ls -la
+          echo "APP FILES"
+          ls -la app
+          echo "MANIFEST"
+          ls -la app/src/main/AndroidManifest.xml
+
+      - name: Validate AndroidManifest XML
+        run: |
+          echo "MANIFEST CONTENT:"
+          cat -n app/src/main/AndroidManifest.xml
+          echo "VALIDATING XML..."
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml'); print('XML IS VALID')"
+
       - name: Restore Debug Keystore
         uses: actions/cache@v4
         with:
@@ -66,9 +84,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug --stacktrace
 
       - name: Show Debug SHA-1
+        if: success()
         run: |
           keytool -list -v \
             -keystore "$HOME/.android/debug.keystore" \
@@ -77,6 +96,7 @@ jobs:
             -keypass android
 
       - name: Upload APK Artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: VEXOIC-APK
@@ -84,13 +104,13 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: VEXOIC v1.0.${{ github.run_number }}
           body: |
             VEXOIC Android app release.
-            Download the APK below and install it on your Android device.
+            Download the APK below.
           files: app/build/outputs/apk/debug/app-debug.apk
           generate_release_notes: true
