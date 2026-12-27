@@ -1,3 +1,4 @@
+
 package com.vexoic.broadcast;
 
 import android.app.Service;
@@ -41,6 +42,7 @@ public class FloatingControlService extends Service {
     private TextView statusText;
 
     private DatabaseReference teamsRef;
+    private DatabaseReference publicTeamsRef;
     private ValueEventListener teamListener;
 
     private final ArrayList<Map<String,Object>> teams =
@@ -111,10 +113,17 @@ public class FloatingControlService extends Service {
         String uid = FirebaseAuth.getInstance()
             .getCurrentUser().getUid();
 
-        teamsRef = FirebaseDatabase.getInstance(DB_URL)
-            .getReference("users")
+        DatabaseReference root =
+            FirebaseDatabase.getInstance(DB_URL).getReference();
+
+        teamsRef = root.child("users")
             .child(uid)
             .child("broadcast")
+            .child("teams");
+
+        // PUBLIC SCOREBOARD PATH
+        publicTeamsRef = root.child("publicBroadcast")
+            .child(uid)
             .child("teams");
 
         wm = (WindowManager)getSystemService(WINDOW_SERVICE);
@@ -485,6 +494,7 @@ public class FloatingControlService extends Service {
         }
     }
 
+    // SAVE TO PRIVATE AND PUBLIC SCOREBOARD
     private void saveTeam(
         int index,
         EditText name,
@@ -497,22 +507,42 @@ public class FloatingControlService extends Service {
         team.put("name",name.getText().toString().trim());
         team.put("logo",logo.getText().toString().trim());
 
+        // Only publish the four scoreboard fields
+        Map<String,Object> publicTeam = new HashMap<>();
+        publicTeam.put("name",team.get("name"));
+        publicTeam.put("logo",team.get("logo"));
+        publicTeam.put("kills",team.get("kills"));
+        publicTeam.put("eliminated",team.get("eliminated"));
+
         save.setText("SAVING...");
         save.setEnabled(false);
 
         teamsRef.child(String.valueOf(index))
-            .setValue(team)
+            .setValue(publicTeam)
             .addOnSuccessListener(v -> {
 
-                save.setEnabled(true);
-                save.setText("SAVED ✓");
+                publicTeamsRef.child(String.valueOf(index))
+                    .setValue(publicTeam)
+                    .addOnSuccessListener(publicResult -> {
 
-                statusText.setText(
-                    "TEAM "+(index+1)+" Saved");
+                        save.setEnabled(true);
+                        save.setText("SAVED ✓");
 
-                Toast.makeText(this,
-                    "Team "+(index+1)+" Updated",
-                    Toast.LENGTH_SHORT).show();
+                        statusText.setText(
+                            "TEAM "+(index+1)+" Saved to Scoreboard");
+
+                        Toast.makeText(this,
+                            "Team "+(index+1)+" Updated",
+                            Toast.LENGTH_SHORT).show();
+                    })
+                    .addOnFailureListener(e -> {
+
+                        save.setEnabled(true);
+                        save.setText("PUBLIC SAVE FAILED");
+
+                        statusText.setText(
+                            "Public save failed: "+e.getMessage());
+                    });
             })
             .addOnFailureListener(e -> {
 
@@ -520,7 +550,7 @@ public class FloatingControlService extends Service {
                 save.setText("SAVE FAILED");
 
                 statusText.setText(
-                    "Save failed: "+e.getMessage());
+                    "Private save failed: "+e.getMessage());
             });
     }
 
