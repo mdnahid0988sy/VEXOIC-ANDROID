@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEXOIC LIVE OVERLAY</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:transparent;
+ font-family:Arial,sans-serif;color:white;
+ overflow:hidden
+}
+#board{
+ position:absolute;top:25px;left:50%;
+ transform:translateX(-50%);
+ width:min(700px,96vw);
+}
+.header{
+ text-align:center;font-size:25px;
+ font-weight:900;letter-spacing:4px;
+ color:#fff;text-shadow:0 0 12px #e11;
+ margin-bottom:12px
+}
+.team{
+ display:grid;
+ grid-template-columns:42px 1fr 65px 75px;
+ align-items:center;gap:9px;
+ background:linear-gradient(90deg,#171717ee,#292929ee);
+ border:1px solid #777;
+ border-left:4px solid #e11;
+ border-radius:8px;
+ padding:9px 12px;margin:5px 0;
+ min-height:54px;
+ animation:show .4s ease;
+}
+@keyframes show{
+ from{opacity:0;transform:translateY(-8px)}
+ to{opacity:1;transform:translateY(0)}
+}
+.rank{font-size:20px;font-weight:900;color:#ffcf33}
+.name{font-size:17px;font-weight:900}
+.stat{text-align:center;font-size:17px;font-weight:bold}
+.small{font-size:10px;color:#bbb}
+.eliminated{
+ opacity:.55;border-left-color:#777;
+ background:linear-gradient(90deg,#222,#111)
+}
+.eliminated .name:after{
+ content:"  ELIMINATED";
+ color:#ff4545;font-size:10px
+}
+#status{
+ position:fixed;bottom:12px;left:12px;
+ color:#ddd;font-size:11px;
+ text-shadow:0 1px 4px #000
+}
+</style>
+</head>
+<body>
+<div id="board">
+ <div class="header">VEXOIC • LIVE SCORE</div>
+ <div id="teams"></div>
+</div>
+<div id="status">CONNECTING...</div>
+
+<script>
+const params=new URLSearchParams(location.search);
+const uid=params.get("uid");
+
+const database=
+"https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
+const teamBox=document.getElementById("teams");
+const statusBox=document.getElementById("status");
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function render(data){
+ teamBox.innerHTML="";
+ if(!data){
+  teamBox.innerHTML="<div class='team'>কোনো টিম পাওয়া যায়নি</div>";
+  return;
+ }
+
+ const teams=Array.isArray(data)?data:Object.values(data);
+ teams.forEach((team,index)=>{
+  if(!team)return;
+
+  const name=team.name||team.teamName||"TEAM "+(index+1);
+  const kills=Number(team.kills||0);
+  const eliminated=Boolean(team.eliminated);
+
+  const div=document.createElement("div");
+  div.className="team"+(eliminated?" eliminated":"");
+
+  div.innerHTML=`
+   <div class="rank">#${index+1}</div>
+   <div class="name">${safe(name)}</div>
+   <div class="stat">${kills}<div class="small">KILLS</div></div>
+   <div class="stat">${eliminated?"OUT":"LIVE"}<div class="small">STATUS</div></div>
+  `;
+  teamBox.appendChild(div);
+ });
+}
+
+async function update(){
+ if(!uid){
+  statusBox.textContent="ERROR: UID MISSING";
+  return;
+ }
+ if(!/^[a-zA-Z0-9_-]+$/.test(uid)){
+  statusBox.textContent="INVALID UID";
+  return;
+ }
+
+ try{
+  const response=await fetch(
+   database+"publicBroadcast/"+
+   encodeURIComponent(uid)+"/teams.json?ts="+Date.now()
+  );
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  render(data);
+  statusBox.textContent="VEXOIC • LIVE";
+ }catch(error){
+  statusBox.textContent="CONNECTION ERROR";
+ }
+}
+
+update();
+setInterval(update,2000);
+</script>
+</body>
+</html>
