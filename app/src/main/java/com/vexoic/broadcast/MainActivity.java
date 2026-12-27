@@ -4,21 +4,18 @@ package com.vexoic.broadcast;
 import android.app.*;
 import android.os.*;
 import android.content.*;
-import android.content.pm.PackageManager;
-import android.media.projection.MediaProjectionManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.*;
 import android.text.*;
-import android.net.Uri;
-import android.provider.Settings;
-
 import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
 import com.google.firebase.functions.FirebaseFunctions;
-
 import org.json.JSONObject;
 import java.net.*;
 import java.io.*;
@@ -26,19 +23,9 @@ import java.util.*;
 
 public class MainActivity extends Activity {
 
-    private static final String ADMIN_UID =
-        "m3fZtpCcXibxOwCQK7sgXURSvFz2";
-
-    private static final String DB_URL =
-        "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
-
-    private static final String APK_URL =
-        "https://github.com/mdnahid0988sy/VEXOIC-ANDROID/releases/latest/download/app-debug.apk";
-
-    private static final String RELEASE_API =
-        "https://api.github.com/repos/mdnahid0988sy/VEXOIC-ANDROID/releases/latest";
-
-    private static final String PATH = "broadcast/state";
+    private static final String ADMIN_UID = "m3fZtpCcXibxOwCQK7sgXURSvFz2";
+    private static final String DB_URL = "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
+    private static final String APK_URL = "https://github.com/mdnahid0988sy/VEXOIC-ANDROID/releases/latest/download/app-debug.apk";
     private static final int SCREEN_CAPTURE_REQUEST = 7001;
 
     private final int BG = Color.rgb(7,7,11);
@@ -53,6 +40,10 @@ public class MainActivity extends Activity {
 
     private LinearLayout page, teamList;
     private TextView status;
+
+    private boolean accessActive = false;
+    private String accessPlan = "none";
+    private long expiresAt = 0;
 
     private final ArrayList<Team> teams = new ArrayList<>();
 
@@ -74,16 +65,17 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
-        FirebaseUser u = auth.getCurrentUser();
-
-        if (u == null) loginScreen();
-        else if (isAdmin()) adminDashboard();
-        else userDashboard(u);
+        if (auth.getCurrentUser() == null) {
+            loginScreen();
+        } else if (isAdmin()) {
+            adminDashboard();
+        } else {
+            checkAccess(() -> userDashboard());
+        }
     }
 
     private int dp(int n) {
-        return (int)(n * getResources()
-            .getDisplayMetrics().density + .5f);
+        return (int)(n * getResources().getDisplayMetrics().density + .5f);
     }
 
     private GradientDrawable shape(int color, int stroke) {
@@ -125,16 +117,13 @@ public class MainActivity extends Activity {
         e.setSingleLine(true);
         e.setBackground(shape(CARD,0));
         e.setInputType(password ? 129 : 33);
-
-        LinearLayout.LayoutParams lp =
-            new LinearLayout.LayoutParams(-1,dp(50));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,dp(50));
         lp.topMargin = dp(8);
         page.addView(e,lp);
         return e;
     }
 
-    private Button button(String title,int color,
-                          LinearLayout parent) {
+    private Button button(String title,int color,LinearLayout parent) {
         Button b = new Button(this);
         b.setText(title);
         b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
@@ -142,25 +131,20 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTypeface(null,Typeface.BOLD);
         b.setBackground(shape(color,color));
-
-        LinearLayout.LayoutParams lp =
-            new LinearLayout.LayoutParams(-1,dp(48));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,dp(48));
         lp.topMargin = dp(8);
         parent.addView(b,lp);
         return b;
     }
 
-    private Button smallButton(String title,int color,
-                               LinearLayout parent) {
+    private Button smallButton(String title,int color,LinearLayout parent) {
         Button b = new Button(this);
         b.setText(title);
         b.setTextSize(10);
         b.setAllCaps(false);
         b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
         b.setBackground(shape(color,color));
-
-        LinearLayout.LayoutParams lp =
-            new LinearLayout.LayoutParams(0,dp(44),1);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,dp(44),1);
         lp.setMargins(dp(3),dp(3),dp(3),dp(3));
         parent.addView(b,lp);
         return b;
@@ -173,9 +157,7 @@ public class MainActivity extends Activity {
         c.setBackground(shape(CARD,accent));
         c.addView(label(title,16,accent));
         c.addView(label(detail,13,WHITE));
-
-        LinearLayout.LayoutParams lp =
-            new LinearLayout.LayoutParams(-1,-2);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
         lp.topMargin = dp(10);
         page.addView(c,lp);
     }
@@ -189,78 +171,72 @@ public class MainActivity extends Activity {
         return u != null && ADMIN_UID.equals(u.getUid());
     }
 
-    private void addInstallButton() {
-        Button install = button(
-            "DOWNLOAD & INSTALL APP",GOLD,page);
-        install.setOnClickListener(v -> openLink(APK_URL));
+    private DatabaseReference myTeams() {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null) return db.child("invalid");
+        return db.child("users").child(u.getUid())
+                .child("broadcast").child("teams");
     }
 
     private void openLink(String url) {
         try {
-            startActivity(new Intent(
-                Intent.ACTION_VIEW,Uri.parse(url)));
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
         } catch (Exception e) {
             toast("লিংক খুলতে সমস্যা হয়েছে");
         }
     }
 
-    private void checkAppUpdate() {
-        toast("নতুন আপডেট খোঁজা হচ্ছে...");
-
-        new Thread(() -> {
-            HttpURLConnection connection = null;
-
-            try {
-                URL url = new URL(RELEASE_API);
-                connection = (HttpURLConnection)url.openConnection();
-                connection.setConnectTimeout(10000);
-                connection.setReadTimeout(10000);
-                connection.setRequestProperty(
-                    "Accept","application/vnd.github+json");
-
-                if (connection.getResponseCode() != 200)
-                    throw new Exception("Release not found");
-
-                BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(connection.getInputStream()));
-
-                StringBuilder result = new StringBuilder();
-                String line;
-
-                while ((line = reader.readLine()) != null)
-                    result.append(line);
-
-                reader.close();
-
-                JSONObject release =
-                    new JSONObject(result.toString());
-
-                String version = release.optString("tag_name","Latest");
-                String releaseUrl = release.optString(
-                    "html_url","https://github.com/mdnahid0988sy/VEXOIC-ANDROID/releases");
-
-                runOnUiThread(() ->
-                    new AlertDialog.Builder(this)
-                        .setTitle("VEXOIC UPDATE")
-                        .setMessage("সর্বশেষ Release: "+version)
-                        .setPositiveButton("UPDATE NOW",
-                            (d,w) -> openLink(APK_URL))
-                        .setNeutralButton("RELEASE DETAILS",
-                            (d,w) -> openLink(releaseUrl))
-                        .setNegativeButton("LATER",null)
-                        .show());
-
-            } catch (Exception e) {
-                runOnUiThread(() -> toast("Update check হয়নি"));
-            } finally {
-                if (connection != null) connection.disconnect();
-            }
-        }).start();
+    private void addInstallButton() {
+        Button b = button("DOWNLOAD & INSTALL APP",GOLD,page);
+        b.setOnClickListener(v -> openLink(APK_URL));
     }
 
-    private void addUpdateButton() {
-        Button update = button("CHECK APP UPDATE",CARD,page);
-        update.setOnClickListener(v -> checkAppUpdate());
+    // ACCESS CHECK
+
+    private void checkAccess(Runnable success) {
+        if (isAdmin()) {
+            accessActive = true;
+            accessPlan = "admin";
+            success.run();
+            return;
+        }
+
+        functions.getHttpsCallable("getAccessStatus")
+            .call()
+            .addOnSuccessListener(result -> {
+                try {
+                    Map data = (Map)result.getData();
+                    accessActive = Boolean.TRUE.equals(data.get("active"));
+                    accessPlan = String.valueOf(data.get("plan"));
+
+                    Object expiry = data.get("expiresAt");
+                    expiresAt = expiry instanceof Number
+                            ? ((Number)expiry).longValue() : 0;
+
+                    success.run();
+                } catch (Exception e) {
+                    accessActive = false;
+                    toast("Access status পড়া যায়নি");
+                    userDashboard();
+                }
+            })
+            .addOnFailureListener(e -> {
+                accessActive = false;
+                toast("Access check failed: " + e.getMessage());
+                userDashboard();
+            });
+    }
+
+    private boolean hasAccess() {
+        if (isAdmin()) return true;
+        return accessActive && expiresAt > System.currentTimeMillis();
+    }
+
+    private String expiryText() {
+        if (expiresAt <= 0) return "সময় পাওয়া যায়নি";
+        return new java.text.SimpleDateFormat(
+            "dd MMM yyyy, hh:mm a",Locale.getDefault()
+        ).format(new Date(expiresAt));
     }
 
     // LOGIN
@@ -272,30 +248,30 @@ public class MainActivity extends Activity {
         EditText email = input("Email",false);
         EditText pass = input("Password",true);
 
-        Button user = button("USER LOGIN",RED,page);
-
-        user.setOnClickListener(v ->
+        Button login = button("USER LOGIN",RED,page);
+        login.setOnClickListener(v ->
             auth.signInWithEmailAndPassword(
                 email.getText().toString().trim(),
                 pass.getText().toString()
             ).addOnCompleteListener(task -> {
                 if (task.isSuccessful()) {
-                    FirebaseUser u = auth.getCurrentUser();
-                    if (u != null && isAdmin()) {
+                    if (isAdmin()) {
                         auth.signOut();
                         toast("Admin Login ব্যবহার করো");
-                    } else userDashboard(u);
+                    } else {
+                        checkAccess(() -> userDashboard());
+                    }
                 } else toast("Login failed");
-            }));
+            })
+        );
 
         Button create = button("CREATE ACCOUNT",CARD,page);
-
         create.setOnClickListener(v -> {
             String e = email.getText().toString().trim();
             String p = pass.getText().toString();
 
             if (e.isEmpty() || p.length() < 6) {
-                toast("Email ও ৬ অক্ষরের Password দাও");
+                toast("Email ও কমপক্ষে ৬ অক্ষরের Password দাও");
                 return;
             }
 
@@ -306,9 +282,9 @@ public class MainActivity extends Activity {
                         if (u != null) {
                             db.child("users").child(u.getUid())
                                 .child("email").setValue(u.getEmail());
-                            userDashboard(u);
+                            checkAccess(() -> userDashboard());
                         }
-                    } else toast("Account তৈরি হয়নি");
+                    } else toast("Account তৈরি হয়নি: "+task.getException());
                 });
         });
 
@@ -320,31 +296,53 @@ public class MainActivity extends Activity {
                 email.getText().toString().trim(),
                 pass.getText().toString()
             ).addOnCompleteListener(task -> {
-                FirebaseUser u = auth.getCurrentUser();
-                if (task.isSuccessful() && u != null && isAdmin())
+                if (task.isSuccessful() && isAdmin()) {
                     adminDashboard();
-                else {
+                } else {
                     auth.signOut();
                     toast("Admin Login failed");
                 }
-            }));
+            })
+        );
     }
 
-    // DASHBOARDS
+    // USER DASHBOARD
 
-    private void userDashboard(FirebaseUser u) {
+    private void userDashboard() {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null) {
+            loginScreen();
+            return;
+        }
+
         startPage("♛ VEXOIC");
         addInstallButton();
-        addUpdateButton();
 
-        card("WELCOME BACK",
-            u == null ? "USER" : u.getEmail(),RED);
+        card("WELCOME BACK",u.getEmail(),RED);
+
+        String plan = accessPlan.toUpperCase(Locale.ROOT);
+        card("YOUR ACCESS",
+            hasAccess()
+                ? plan + " • Expires: " + expiryText()
+                : "Trial/Premium শেষ হয়েছে। Premium প্রয়োজন।",
+            hasAccess() ? GOLD : RED);
 
         Button studio = button("OPEN BROADCAST STUDIO",RED,page);
-        studio.setOnClickListener(v -> broadcastStudio());
+        studio.setOnClickListener(v ->
+            checkAccess(() -> {
+                if (hasAccess()) broadcastStudio();
+                else {
+                    toast("Premium প্রয়োজন");
+                    premiumPage();
+                }
+            })
+        );
 
         Button premium = button("PREMIUM INFORMATION",GOLD,page);
         premium.setOnClickListener(v -> premiumPage());
+
+        Button refresh = button("REFRESH ACCESS",CARD,page);
+        refresh.setOnClickListener(v -> checkAccess(() -> userDashboard()));
 
         Button logout = button("LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
@@ -353,13 +351,14 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ADMIN DASHBOARD
+
     private void adminDashboard() {
         startPage("♛ VEXOIC ADMIN");
         addInstallButton();
-        addUpdateButton();
 
         card("ADMIN CONTROL CENTER",
-            "Tournament Broadcast Management",GOLD);
+            "Administrator: All features unlocked",GOLD);
 
         Button studio = button("OPEN BROADCAST STUDIO",RED,page);
         studio.setOnClickListener(v -> broadcastStudio());
@@ -374,20 +373,17 @@ public class MainActivity extends Activity {
         });
     }
 
-    // FREE FIRE NORMAL
+    // FREE FIRE
 
     private void openGame() {
         try {
             Intent launch = getPackageManager()
                 .getLaunchIntentForPackage("com.dts.freefireth");
-
             if (launch == null) {
                 toast("Free Fire ইনস্টল পাওয়া যায়নি");
                 return;
             }
-
             startActivity(launch);
-
         } catch (Exception e) {
             toast("Free Fire চালু হয়নি");
         }
@@ -396,32 +392,29 @@ public class MainActivity extends Activity {
     // SCREEN CAPTURE
 
     private void requestScreenCapture() {
+        if (!hasAccess()) {
+            toast("Premium প্রয়োজন");
+            return;
+        }
+
         try {
             MediaProjectionManager manager =
-                (MediaProjectionManager)getSystemService(
-                    MEDIA_PROJECTION_SERVICE);
-
+                (MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
             if (manager == null) {
                 toast("Screen Capture unavailable");
                 return;
             }
-
             startActivityForResult(
                 manager.createScreenCaptureIntent(),
                 SCREEN_CAPTURE_REQUEST
             );
-
         } catch (Exception e) {
             toast("Permission screen চালু হয়নি");
         }
     }
 
     @Override
-    protected void onActivityResult(
-        int requestCode,
-        int resultCode,
-        Intent data
-    ) {
+    protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
 
         if (requestCode == SCREEN_CAPTURE_REQUEST) {
@@ -430,24 +423,17 @@ public class MainActivity extends Activity {
                 return;
             }
 
-            Intent serviceIntent =
-                new Intent(this,BroadcastService.class);
-
-            serviceIntent.putExtra(
-                BroadcastService.EXTRA_RESULT_CODE,resultCode);
-
-            serviceIntent.putExtra(
-                BroadcastService.EXTRA_RESULT_DATA,data);
+            Intent serviceIntent = new Intent(this,BroadcastService.class);
+            serviceIntent.putExtra(BroadcastService.EXTRA_RESULT_CODE,resultCode);
+            serviceIntent.putExtra(BroadcastService.EXTRA_RESULT_DATA,data);
 
             try {
-                if (Build.VERSION.SDK_INT >= 26) {
+                if (Build.VERSION.SDK_INT >= 26)
                     startForegroundService(serviceIntent);
-                } else {
+                else
                     startService(serviceIntent);
-                }
 
                 toast("Screen Capture Test Started");
-
             } catch (Exception e) {
                 toast("Capture Service চালু হয়নি: "+e.getMessage());
             }
@@ -459,18 +445,18 @@ public class MainActivity extends Activity {
         toast("Screen Capture Stopped");
     }
 
-    // FLOATING CONTROL PANEL
+    // FLOATING PANEL
 
     private void startFloatingPanel() {
-        if (!isAdmin()) {
-            toast("শুধু Admin চালু করতে পারবে");
+        if (!hasAccess()) {
+            toast("Premium প্রয়োজন");
             return;
         }
 
         if (!Settings.canDrawOverlays(this)) {
             Intent intent = new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + getPackageName())
+                Uri.parse("package:"+getPackageName())
             );
             startActivity(intent);
             toast("VEXOIC-এর Display over other apps অনুমতি চালু করো");
@@ -478,13 +464,10 @@ public class MainActivity extends Activity {
         }
 
         try {
-            Intent service = new Intent(
-                this,FloatingControlService.class
-            );
-            startService(service);
-            toast("Floating Control Panel চালু হয়েছে");
+            startService(new Intent(this,FloatingControlService.class));
+            toast("Floating Control Service চালু হয়েছে");
         } catch (Exception e) {
-            toast("Panel চালু হয়নি: " + e.getMessage());
+            toast("Panel চালু হয়নি: "+e.getMessage());
         }
     }
 
@@ -496,84 +479,79 @@ public class MainActivity extends Activity {
     // BROADCAST STUDIO
 
     private void broadcastStudio() {
-        startPage("VEXOIC BROADCAST STUDIO");
+        if (!hasAccess()) {
+            premiumPage();
+            return;
+        }
 
+        startPage("VEXOIC BROADCAST STUDIO");
         card("12 TEAM CONTROL",
-            "Kill ও Elimination নিয়ন্ত্রণ করো",GOLD);
+            "প্রত্যেক ইউজারের আলাদা Team Data",GOLD);
 
         status = label("Loading teams...",13,WHITE);
         page.addView(status);
 
-        Button normalGame = button("OPEN FREE FIRE",GOLD,page);
-        normalGame.setOnClickListener(v -> openGame());
+        Button game = button("OPEN FREE FIRE",GOLD,page);
+        game.setOnClickListener(v -> openGame());
 
-        Button capture = button(
-            "START SCREEN CAPTURE TEST",RED,page);
+        Button capture = button("START SCREEN CAPTURE TEST",RED,page);
         capture.setOnClickListener(v -> requestScreenCapture());
 
-        Button stopCapture = button(
-            "STOP SCREEN CAPTURE",CARD,page);
-        stopCapture.setOnClickListener(v -> stopScreenCapture());
+        Button stop = button("STOP SCREEN CAPTURE",CARD,page);
+        stop.setOnClickListener(v -> stopScreenCapture());
 
-        Button floating = button(
-            "START FLOATING CONTROL PANEL", GOLD, page
-        );
+        Button floating = button("START FLOATING CONTROL PANEL",GOLD,page);
         floating.setOnClickListener(v -> startFloatingPanel());
 
-        Button stopFloating = button(
-            "STOP FLOATING PANEL", CARD, page
-        );
-        stopFloating.setOnClickListener(v -> stopFloatingPanel());
+        Button stopFloat = button("STOP FLOATING PANEL",CARD,page);
+        stopFloat.setOnClickListener(v -> stopFloatingPanel());
 
         teamList = new LinearLayout(this);
         teamList.setOrientation(1);
         page.addView(teamList);
 
-        Button save = button("SAVE & UPDATE LIVE",RED,page);
+        Button save = button("SAVE & UPDATE",RED,page);
+        save.setOnClickListener(v -> saveTeams());
 
         Button back = button("BACK",CARD,page);
         back.setOnClickListener(v -> {
             if (isAdmin()) adminDashboard();
-            else userDashboard(auth.getCurrentUser());
+            else userDashboard();
         });
 
-        db.child(PATH).child("teams")
-            .addListenerForSingleValueEvent(
-            new ValueEventListener() {
-                @Override
-                public void onDataChange(DataSnapshot snap) {
-                    teams.clear();
+        myTeams().addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(DataSnapshot snap) {
+                teams.clear();
 
-                    for (int i=0;i<12;i++) {
-                        Team t = new Team();
-                        DataSnapshot x = snap.child(String.valueOf(i));
+                for (int i=0;i<12;i++) {
+                    Team t = new Team();
+                    DataSnapshot x = snap.child(String.valueOf(i));
 
-                        String name = x.child("name").getValue(String.class);
-                        t.name = name == null ? "TEAM "+(i+1) : name;
+                    String name = x.child("name").getValue(String.class);
+                    t.name = name == null ? "TEAM "+(i+1) : name;
 
-                        String logo = x.child("logo").getValue(String.class);
-                        t.logo = logo == null ? "" : logo;
+                    String logo = x.child("logo").getValue(String.class);
+                    t.logo = logo == null ? "" : logo;
 
-                        Long k = x.child("kills").getValue(Long.class);
-                        t.kills = k == null ? 0 : k.intValue();
+                    Long k = x.child("kills").getValue(Long.class);
+                    t.kills = k == null ? 0 : k.intValue();
 
-                        Boolean e = x.child("eliminated").getValue(Boolean.class);
-                        t.eliminated = e != null && e;
+                    Boolean e = x.child("eliminated").getValue(Boolean.class);
+                    t.eliminated = e != null && e;
 
-                        teams.add(t);
-                    }
-
-                    status.setText("১২টি টিম প্রস্তুত");
-                    renderTeams();
+                    teams.add(t);
                 }
 
-                @Override
-                public void onCancelled(DatabaseError e) {
-                    status.setText("Database Error: "+e.getMessage());
-                }
-            });
+                status.setText("১২টি টিম প্রস্তুত");
+                renderTeams();
+            }
 
-        save.setOnClickListener(v -> saveTeams());
+            @Override
+            public void onCancelled(DatabaseError e) {
+                status.setText("Database Error: "+e.getMessage());
+            }
+        });
     }
 
     private void renderTeams() {
@@ -588,8 +566,7 @@ public class MainActivity extends Activity {
             box.setPadding(dp(10),dp(8),dp(10),dp(8));
             box.setBackground(shape(CARD,t.eliminated ? RED : GOLD));
 
-            LinearLayout.LayoutParams bp =
-                new LinearLayout.LayoutParams(-1,-2);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1,-2);
             bp.topMargin = dp(8);
             teamList.addView(box,bp);
 
@@ -658,7 +635,6 @@ public class MainActivity extends Activity {
                 Team x = teams.get(index);
                 x.eliminated = !x.eliminated;
                 updateCount(count,index);
-
                 elim.setText(x.eliminated ? "REACTIVATE" : "ELIMINATED");
                 if (x.eliminated) showElimination(x.name);
             });
@@ -673,8 +649,7 @@ public class MainActivity extends Activity {
 
     private void showElimination(String team) {
         TextView view = new TextView(this);
-        view.setText("✦ "+team.toUpperCase(Locale.ROOT)+
-            " ✦\n\nELIMINATED");
+        view.setText("✦ "+team.toUpperCase(Locale.ROOT)+" ✦\n\nELIMINATED");
         view.setTextColor(WHITE);
         view.setTextSize(23);
         view.setGravity(Gravity.CENTER);
@@ -689,8 +664,8 @@ public class MainActivity extends Activity {
         view.setScaleX(.3f);
         view.setScaleY(.3f);
         view.setAlpha(0f);
-        view.animate().scaleX(1f).scaleY(1f)
-            .alpha(1f).setDuration(500).start();
+        view.animate().scaleX(1f).scaleY(1f).alpha(1f)
+            .setDuration(500).start();
 
         view.postDelayed(() -> {
             if (dialog.isShowing()) dialog.dismiss();
@@ -698,8 +673,9 @@ public class MainActivity extends Activity {
     }
 
     private void saveTeams() {
-        if (!isAdmin()) {
-            toast("Admin access required");
+        if (!hasAccess()) {
+            toast("Premium প্রয়োজন");
+            premiumPage();
             return;
         }
 
@@ -716,26 +692,36 @@ public class MainActivity extends Activity {
             data.add(item);
         }
 
-        db.child(PATH).child("teams").setValue(data)
+        myTeams().setValue(data)
             .addOnSuccessListener(v -> status.setText("Saved successfully!"))
             .addOnFailureListener(e ->
                 status.setText("Save failed: "+e.getMessage()));
     }
 
-    // PREMIUM INFORMATION
+    // PREMIUM PAGE
 
     private void premiumPage() {
         startPage("VEXOIC PREMIUM");
 
-        card("PREMIUM INFORMATION",
-            "Premium access is managed by the administrator.",GOLD);
+        card("2 DAY FREE TRIAL",
+            "নতুন অ্যাকাউন্টে একবার ২ দিনের Trial। Trial শেষ হলে Premium লাগবে।",GOLD);
+
+        card("PREMIUM PLANS",
+            "৭ দিন অথবা ৩০ দিনের Premium। পেমেন্ট ও অনুমোদন অভিভাবকের সহায়তায় সম্পন্ন করো।",RED);
+
+        Button refresh = button("CHECK PREMIUM STATUS",GOLD,page);
+        refresh.setOnClickListener(v ->
+            checkAccess(() -> {
+                if (hasAccess()) userDashboard();
+                else toast("এখনো Premium Active হয়নি");
+            })
+        );
 
         Button back = button("BACK",CARD,page);
-        back.setOnClickListener(v ->
-            userDashboard(auth.getCurrentUser()));
+        back.setOnClickListener(v -> userDashboard());
     }
 
-    // ADMIN PREMIUM REQUESTS
+    // ADMIN REQUESTS
 
     private void adminRequests() {
         if (!isAdmin()) {
@@ -749,8 +735,8 @@ public class MainActivity extends Activity {
         list.setOrientation(1);
         page.addView(list);
 
-        db.child("premiumRequests")
-            .addListenerForSingleValueEvent(new ValueEventListener() {
+        db.child("premiumRequests").addListenerForSingleValueEvent(
+            new ValueEventListener() {
                 @Override
                 public void onDataChange(DataSnapshot snap) {
                     list.removeAllViews();
@@ -760,7 +746,7 @@ public class MainActivity extends Activity {
                         return;
                     }
 
-                    for (DataSnapshot item : snap.getChildren()) {
+                    for (DataSnapshot item:snap.getChildren()) {
                         String uid = item.child("uid").getValue(String.class);
                         String email = item.child("email").getValue(String.class);
                         String trx = item.child("transactionId").getValue(String.class);
@@ -777,15 +763,13 @@ public class MainActivity extends Activity {
                         box.setPadding(dp(12),dp(10),dp(12),dp(10));
                         box.setBackground(shape(CARD,GOLD));
 
-                        LinearLayout.LayoutParams lp =
-                            new LinearLayout.LayoutParams(-1,-2);
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
                         lp.topMargin = dp(10);
                         list.addView(box,lp);
 
                         box.addView(label(email == null ? uid : email,14,WHITE));
                         box.addView(label("Plan: "+days+" Days",13,GOLD));
-                        box.addView(label("Transaction: "+
-                            (trx == null ? "" : trx),12,WHITE));
+                        box.addView(label("Reference: "+(trx == null ? "" : trx),12,WHITE));
                         box.addView(label("Status: "+state,13,GOLD));
 
                         if ("pending".equals(state)) {
@@ -817,8 +801,7 @@ public class MainActivity extends Activity {
         args.put("uid",uid);
         args.put("days",days);
 
-        functions.getHttpsCallable("grantPremium")
-            .call(args)
+        functions.getHttpsCallable("grantPremium").call(args)
             .addOnSuccessListener(result -> {
                 db.child("premiumRequests").child(uid)
                     .child("status").setValue("approved");
