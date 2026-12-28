@@ -18,8 +18,12 @@ import java.util.*;
 
 public class FloatingControlService extends Service {
 
+    private static final String ADMIN_UID =
+        "m3fZtpCcXibxOwCQK7sgXURSvFz2";
+
     private static final String DB_URL =
         "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
     private static final String CHANNEL = "vexoic_floating";
     private static final int NOTIFICATION_ID = 2001;
 
@@ -29,6 +33,7 @@ public class FloatingControlService extends Service {
     private WindowManager.LayoutParams panelParams;
     private LinearLayout teamContainer;
 
+    private DatabaseReference root;
     private DatabaseReference teamsRef, publicTeamsRef, screenModeRef;
     private ValueEventListener teamListener;
 
@@ -101,26 +106,26 @@ public class FloatingControlService extends Service {
         }
 
         if (FirebaseAuth.getInstance().getCurrentUser() == null ||
+            !ADMIN_UID.equals(
+                FirebaseAuth.getInstance().getCurrentUser().getUid()) ||
             !Settings.canDrawOverlays(this)) {
             stopSelf();
             return;
         }
 
-        String uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
+        root = FirebaseDatabase.getInstance(DB_URL).getReference();
 
-        DatabaseReference root =
-            FirebaseDatabase.getInstance(DB_URL).getReference();
-
-        teamsRef = root.child("users").child(uid)
+        teamsRef = root.child("users").child(ADMIN_UID)
             .child("broadcast").child("teams");
 
         DatabaseReference publicRef =
-            root.child("publicBroadcast").child(uid);
+            root.child("publicBroadcast").child(ADMIN_UID);
 
         publicTeamsRef = publicRef.child("teams");
         screenModeRef = publicRef.child("screenMode");
 
         wm = (WindowManager)getSystemService(WINDOW_SERVICE);
+
         createPanel();
         loadTeams();
     }
@@ -178,6 +183,28 @@ public class FloatingControlService extends Service {
             openFreeFire();
         });
 
+        // NEW: RESET MATCH
+        Button resetMatch = button("END MATCH / RESET",0xffd71935);
+        panel.addView(resetMatch,new LinearLayout.LayoutParams(-1,dp(40)));
+        resetMatch.setOnClickListener(v ->
+            confirmAction(
+                "END MATCH?",
+                "সব টিমের Kill ও Elimination রিসেট হবে। Team Name ও Logo থাকবে।",
+                false
+            )
+        );
+
+        // NEW: CLEAR TOURNAMENT
+        Button clearTournament = button("END TOURNAMENT / CLEAR ALL",0xff414654);
+        panel.addView(clearTournament,new LinearLayout.LayoutParams(-1,dp(40)));
+        clearTournament.setOnClickListener(v ->
+            confirmAction(
+                "END TOURNAMENT?",
+                "১২টি টিমের Name, Logo, Kill ও Elimination মুছে যাবে।",
+                true
+            )
+        );
+
         ScrollView scroll = new ScrollView(this);
         teamContainer = new LinearLayout(this);
         teamContainer.setOrientation(1);
@@ -189,7 +216,7 @@ public class FloatingControlService extends Service {
         int sw = getResources().getDisplayMetrics().widthPixels;
         int sh = getResources().getDisplayMetrics().heightPixels;
         int w = Math.min(sw-dp(32),dp(300));
-        int h = Math.min((int)(sh*.60f),dp(520));
+        int h = Math.min((int)(sh*.72f),dp(650));
 
         panelParams = new WindowManager.LayoutParams(
             w,h,overlayType(),
@@ -236,7 +263,88 @@ public class FloatingControlService extends Service {
         });
     }
 
-    // Switch the scene shown by the broadcast overlay.
+    private void confirmAction(String title,String message,boolean clearAll) {
+        if (!isAdmin()) return;
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("CANCEL",(d,w) -> d.dismiss())
+            .setPositiveButton("CONFIRM",(d,w) -> {
+                if (clearAll) clearTournament();
+                else resetMatch();
+            })
+            .create();
+
+        dialog.getWindow();
+        dialog.show();
+
+        if (dialog.getWindow() != null) {
+            if (Build.VERSION.SDK_INT >= 26)
+                dialog.getWindow().setType(
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+        }
+    }
+
+    private boolean isAdmin() {
+        return FirebaseAuth.getInstance().getCurrentUser() != null &&
+            ADMIN_UID.equals(
+                FirebaseAuth.getInstance().getCurrentUser().getUid());
+    }
+
+    private void resetMatch() {
+        updateAllTeams(false);
+    }
+
+    private void clearTournament() {
+        updateAllTeams(true);
+    }
+
+    private void updateAllTeams(boolean clearAll) {
+        if (!isAdmin() || root == null) return;
+
+        Map<String,Object> updates = new HashMap<>();
+
+        for (int i=0;i<12;i++) {
+            String index = String.valueOf(i);
+            String privatePath =
+                "users/"+ADMIN_UID+"/broadcast/teams/"+index+"/";
+            String publicPath =
+                "publicBroadcast/"+ADMIN_UID+"/teams/"+index+"/";
+
+            updates.put(privatePath+"kills",0);
+            updates.put(privatePath+"eliminated",false);
+            updates.put(publicPath+"kills",0);
+            updates.put(publicPath+"eliminated",false);
+
+            if (clearAll) {
+                updates.put(privatePath+"name","");
+                updates.put(privatePath+"logo","");
+                updates.put(publicPath+"name","");
+                updates.put(publicPath+"logo","");
+            }
+        }
+
+        root.updateChildren(updates)
+            .addOnSuccessListener(unused -> {
+                String msg = clearAll
+                    ? "TOURNAMENT CLEARED"
+                    : "MATCH RESET SUCCESSFUL";
+
+                if (statusText != null) statusText.setText(msg);
+
+                Toast.makeText(this,msg,Toast.LENGTH_LONG).show();
+            })
+            .addOnFailureListener(error -> {
+                if (statusText != null)
+                    statusText.setText("RESET FAILED");
+
+                Toast.makeText(this,
+                    "Reset failed: "+error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+            });
+    }
+
     private void setLiveScreenMode(String mode) {
         if (screenModeRef == null) {
             Toast.makeText(this,"Firebase not ready",Toast.LENGTH_SHORT).show();
@@ -426,6 +534,8 @@ public class FloatingControlService extends Service {
     }
 
     private void saveTeam(int index,EditText name,EditText logo,Button save) {
+        if (!isAdmin()) return;
+
         Map<String,Object> team = teams.get(index);
 
         team.put("name",name.getText().toString().trim());
