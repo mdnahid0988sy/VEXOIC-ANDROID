@@ -118,6 +118,78 @@ public class MainActivity extends Activity {
         setContentView(scroll);
     }
 
+    // PREMIUM APP OWNER PROFILE
+
+    private void addOwnerCard() {
+        LinearLayout ownerCard = new LinearLayout(this);
+        ownerCard.setOrientation(1);
+        ownerCard.setGravity(Gravity.CENTER);
+        ownerCard.setPadding(dp(12),dp(15),dp(12),dp(15));
+        ownerCard.setBackground(shape(CARD,GOLD));
+
+        TextView crown = label("♛",32,GOLD);
+        crown.setGravity(Gravity.CENTER);
+        ownerCard.addView(crown);
+
+        TextView heading = label("APP OWNER",13,GOLD);
+        heading.setGravity(Gravity.CENTER);
+        ownerCard.addView(heading);
+
+        FrameLayout photoFrame = new FrameLayout(this);
+        photoFrame.setPadding(dp(4),dp(4),dp(4),dp(4));
+        photoFrame.setBackground(shape(GOLD,GOLD));
+
+        ImageView ownerPhoto = new ImageView(this);
+        ownerPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ownerPhoto.setBackground(shape(BG,GOLD));
+
+        photoFrame.addView(ownerPhoto,
+            new FrameLayout.LayoutParams(-1,-1));
+
+        LinearLayout.LayoutParams photoParams =
+            new LinearLayout.LayoutParams(dp(145),dp(145));
+        photoParams.topMargin = dp(10);
+        photoParams.bottomMargin = dp(10);
+
+        ownerCard.addView(photoFrame,photoParams);
+
+        try {
+            java.io.InputStream stream =
+                getAssets().open("owner_photo.jpg");
+
+            Bitmap bitmap = BitmapFactory.decodeStream(stream);
+            stream.close();
+
+            if (bitmap != null) {
+                ownerPhoto.setImageBitmap(bitmap);
+            }
+        } catch (Exception e) {
+            ownerPhoto.setImageResource(
+                android.R.drawable.ic_menu_camera
+            );
+        }
+
+        TextView ownerName = label("MD NAHID",23,WHITE);
+        ownerName.setGravity(Gravity.CENTER);
+        ownerCard.addView(ownerName);
+
+        TextView brand = label("VEXOIC OFFICIAL OWNER",11,GOLD);
+        brand.setGravity(Gravity.CENTER);
+        ownerCard.addView(brand);
+
+        TextView footer = label(
+            "FOUNDER • APP ADMINISTRATOR",10,Color.LTGRAY);
+        footer.setGravity(Gravity.CENTER);
+        ownerCard.addView(footer);
+
+        LinearLayout.LayoutParams cardParams =
+            new LinearLayout.LayoutParams(-1,-2);
+        cardParams.topMargin = dp(14);
+        cardParams.bottomMargin = dp(10);
+
+        page.addView(ownerCard,cardParams);
+    }
+
     private TextView label(String s,int size,int color) {
         TextView t = new TextView(this);
         t.setText(s);
@@ -343,6 +415,7 @@ public class MainActivity extends Activity {
         }
 
         startPage("♛ VEXOIC");
+        addOwnerCard();
         addInstallButton();
 
         card("WELCOME BACK",u.getEmail(),RED);
@@ -373,6 +446,7 @@ public class MainActivity extends Activity {
         }
 
         startPage("♛ VEXOIC ADMIN");
+        addOwnerCard();
         addInstallButton();
 
         card("ADMIN CONTROL CENTER",
@@ -537,8 +611,6 @@ public class MainActivity extends Activity {
 
         status = label("Loading teams...",13,WHITE);
         page.addView(status);
-
-        // MATCH SETTINGS
 
         addMatchControls();
 
