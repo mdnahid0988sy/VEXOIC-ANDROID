@@ -105,10 +105,7 @@ public class FloatingControlService extends Service {
             startForeground(NOTIFICATION_ID,notification);
         }
 
-        if (FirebaseAuth.getInstance().getCurrentUser() == null ||
-            !ADMIN_UID.equals(
-                FirebaseAuth.getInstance().getCurrentUser().getUid()) ||
-            !Settings.canDrawOverlays(this)) {
+        if (!isAdmin() || !Settings.canDrawOverlays(this)) {
             stopSelf();
             return;
         }
@@ -183,7 +180,6 @@ public class FloatingControlService extends Service {
             openFreeFire();
         });
 
-        // NEW: RESET MATCH
         Button resetMatch = button("END MATCH / RESET",0xffd71935);
         panel.addView(resetMatch,new LinearLayout.LayoutParams(-1,dp(40)));
         resetMatch.setOnClickListener(v ->
@@ -194,8 +190,8 @@ public class FloatingControlService extends Service {
             )
         );
 
-        // NEW: CLEAR TOURNAMENT
-        Button clearTournament = button("END TOURNAMENT / CLEAR ALL",0xff414654);
+        Button clearTournament =
+            button("END TOURNAMENT / CLEAR ALL",0xff414654);
         panel.addView(clearTournament,new LinearLayout.LayoutParams(-1,dp(40)));
         clearTournament.setOnClickListener(v ->
             confirmAction(
@@ -263,10 +259,18 @@ public class FloatingControlService extends Service {
         });
     }
 
+    private boolean isAdmin() {
+        return FirebaseAuth.getInstance().getCurrentUser() != null &&
+            ADMIN_UID.equals(
+                FirebaseAuth.getInstance().getCurrentUser().getUid());
+    }
+
     private void confirmAction(String title,String message,boolean clearAll) {
         if (!isAdmin()) return;
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(
+            new android.view.ContextThemeWrapper(
+                this, android.R.style.Theme_Material_Dialog_Alert))
             .setTitle(title)
             .setMessage(message)
             .setNegativeButton("CANCEL",(d,w) -> d.dismiss())
@@ -276,20 +280,19 @@ public class FloatingControlService extends Service {
             })
             .create();
 
+        if (Build.VERSION.SDK_INT >= 26) {
+            dialog.getWindow();
+            dialog.getWindow();
+        }
+
         dialog.getWindow();
         dialog.show();
 
-        if (dialog.getWindow() != null) {
-            if (Build.VERSION.SDK_INT >= 26)
-                dialog.getWindow().setType(
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+        if (dialog.getWindow() != null &&
+            Build.VERSION.SDK_INT >= 26) {
+            dialog.getWindow().setType(
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
         }
-    }
-
-    private boolean isAdmin() {
-        return FirebaseAuth.getInstance().getCurrentUser() != null &&
-            ADMIN_UID.equals(
-                FirebaseAuth.getInstance().getCurrentUser().getUid());
     }
 
     private void resetMatch() {
@@ -307,6 +310,7 @@ public class FloatingControlService extends Service {
 
         for (int i=0;i<12;i++) {
             String index = String.valueOf(i);
+
             String privatePath =
                 "users/"+ADMIN_UID+"/broadcast/teams/"+index+"/";
             String publicPath =
@@ -332,7 +336,6 @@ public class FloatingControlService extends Service {
                     : "MATCH RESET SUCCESSFUL";
 
                 if (statusText != null) statusText.setText(msg);
-
                 Toast.makeText(this,msg,Toast.LENGTH_LONG).show();
             })
             .addOnFailureListener(error -> {
@@ -342,6 +345,34 @@ public class FloatingControlService extends Service {
                 Toast.makeText(this,
                     "Reset failed: "+error.getMessage(),
                     Toast.LENGTH_LONG).show();
+            });
+    }
+
+    private void saveTeamStats(int index) {
+        if (!isAdmin() || root == null || index < 0 || index >= teams.size())
+            return;
+
+        Map<String,Object> team = teams.get(index);
+        Map<String,Object> data = new HashMap<>();
+
+        data.put("name",team.get("name"));
+        data.put("logo",team.get("logo"));
+        data.put("kills",team.get("kills"));
+        data.put("eliminated",team.get("eliminated"));
+
+        Map<String,Object> updates = new HashMap<>();
+        String privatePath =
+            "users/"+ADMIN_UID+"/broadcast/teams/"+index;
+        String publicPath =
+            "publicBroadcast/"+ADMIN_UID+"/teams/"+index;
+
+        updates.put(privatePath,data);
+        updates.put(publicPath,data);
+
+        root.updateChildren(updates)
+            .addOnFailureListener(error -> {
+                if (statusText != null)
+                    statusText.setText("SAVE FAILED: "+error.getMessage());
             });
     }
 
@@ -363,7 +394,8 @@ public class FloatingControlService extends Service {
                 Toast.makeText(this,
                     "Scene change failed: "+error.getMessage(),
                     Toast.LENGTH_LONG).show();
-                if (statusText != null) statusText.setText("SCENE CHANGE FAILED");
+                if (statusText != null)
+                    statusText.setText("SCENE CHANGE FAILED");
             });
     }
 
@@ -443,7 +475,7 @@ public class FloatingControlService extends Service {
                     Boolean eliminated =
                         s.child("eliminated").getValue(Boolean.class);
 
-                    t.put("name",name == null ? "TEAM "+(i+1) : name);
+                    t.put("name",name == null ? "" : name);
                     t.put("logo",logo == null ? "" : logo);
                     t.put("kills",kills == null ? 0 : kills.intValue());
                     t.put("eliminated",eliminated != null && eliminated);
@@ -451,12 +483,12 @@ public class FloatingControlService extends Service {
                 }
 
                 renderTeams();
-                statusText.setText("12 Teams Loaded");
+                if (statusText != null) statusText.setText("12 Teams Loaded");
             }
 
             @Override
             public void onCancelled(DatabaseError e) {
-                statusText.setText("Database Error");
+                if (statusText != null) statusText.setText("Database Error");
             }
         };
 
@@ -464,6 +496,7 @@ public class FloatingControlService extends Service {
     }
 
     private void renderTeams() {
+        if (teamContainer == null) return;
         teamContainer.removeAllViews();
 
         for (int i=0;i<12;i++) {
@@ -480,7 +513,10 @@ public class FloatingControlService extends Service {
             cp.setMargins(0,dp(4),0,dp(4));
             teamContainer.addView(card,cp);
 
-            card.addView(text("TEAM "+(i+1),12,0xffffc52b));
+            String teamName = String.valueOf(team.get("name"));
+            if (teamName.trim().isEmpty()) teamName = "TEAM "+(i+1);
+
+            card.addView(text(teamName,12,0xffffc52b));
 
             EditText name = input("Team Name",String.valueOf(team.get("name")));
             card.addView(name,new LinearLayout.LayoutParams(-1,dp(39)));
@@ -511,20 +547,27 @@ public class FloatingControlService extends Service {
                 k = Math.max(0,k-1);
                 teams.get(index).put("kills",k);
                 killsText.setText("KILLS: "+k);
+                saveTeamStats(index);
             });
 
             plus.setOnClickListener(v -> {
-                if (Boolean.TRUE.equals(teams.get(index).get("eliminated"))) return;
+                if (Boolean.TRUE.equals(
+                    teams.get(index).get("eliminated"))) return;
+
                 int k = ((Number)teams.get(index).get("kills")).intValue()+1;
                 teams.get(index).put("kills",k);
                 killsText.setText("KILLS: "+k);
+                saveTeamStats(index);
             });
 
             eliminated.setOnClickListener(v -> {
                 boolean old = Boolean.TRUE.equals(
                     teams.get(index).get("eliminated"));
-                teams.get(index).put("eliminated",!old);
-                eliminated.setText(old ? "ELIMINATED" : "REACTIVATE");
+
+                boolean now = !old;
+                teams.get(index).put("eliminated",now);
+                eliminated.setText(now ? "REACTIVATE" : "ELIMINATED");
+                saveTeamStats(index);
             });
 
             Button save = button("SAVE TEAM "+(i+1),0xffffc52b);
@@ -550,20 +593,16 @@ public class FloatingControlService extends Service {
         save.setText("SAVING...");
         save.setEnabled(false);
 
-        teamsRef.child(String.valueOf(index)).setValue(data)
-            .addOnSuccessListener(v ->
-                publicTeamsRef.child(String.valueOf(index)).setValue(data)
-                    .addOnSuccessListener(x -> {
-                        save.setEnabled(true);
-                        save.setText("SAVED ✓");
-                        statusText.setText("TEAM "+(index+1)+" Saved");
-                    })
-                    .addOnFailureListener(e -> {
-                        save.setEnabled(true);
-                        save.setText("PUBLIC SAVE FAILED");
-                        statusText.setText(e.getMessage());
-                    })
-            )
+        Map<String,Object> updates = new HashMap<>();
+        updates.put("users/"+ADMIN_UID+"/broadcast/teams/"+index,data);
+        updates.put("publicBroadcast/"+ADMIN_UID+"/teams/"+index,data);
+
+        root.updateChildren(updates)
+            .addOnSuccessListener(v -> {
+                save.setEnabled(true);
+                save.setText("SAVED ✓");
+                statusText.setText("TEAM "+(index+1)+" Saved");
+            })
             .addOnFailureListener(e -> {
                 save.setEnabled(true);
                 save.setText("SAVE FAILED");
