@@ -233,13 +233,9 @@ public class MainActivity extends Activity {
         toast("Overlay URL Copied Successfully!");
     }
 
-    // APP DOWNLOAD AND UPDATE
     private void addInstallButton() {
         Button b = button(
-            "DOWNLOAD UPDATE APK",
-            GOLD,
-            page
-        );
+            "DOWNLOAD UPDATE APK", GOLD, page);
 
         b.setOnClickListener(v -> {
             if (updateManager != null) {
@@ -250,7 +246,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // LOGIN
     private void loginScreen() {
         startPage("♛ VEXOIC");
         page.addView(label("LIVE • STREAM • GROW",12,RED));
@@ -327,7 +322,6 @@ public class MainActivity extends Activity {
         );
     }
 
-    // USER DASHBOARD
     private void userDashboard() {
         FirebaseUser u = auth.getCurrentUser();
 
@@ -355,7 +349,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ADMIN DASHBOARD
     private void adminDashboard() {
         startPage("♛ VEXOIC ADMIN");
         addInstallButton();
@@ -376,7 +369,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // FREE FIRE
     private void openGame() {
         try {
             Intent launch = getPackageManager()
@@ -393,7 +385,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // SCREEN CAPTURE
     private void requestScreenCapture() {
         if (!hasAccess()) {
             loginScreen();
@@ -459,7 +450,6 @@ public class MainActivity extends Activity {
         toast("Screen Capture Stopped");
     }
 
-    // FLOATING PANEL
     private void startFloatingPanel() {
         if (!hasAccess()) {
             loginScreen();
@@ -497,7 +487,6 @@ public class MainActivity extends Activity {
         toast("Floating Panel বন্ধ হয়েছে");
     }
 
-    // BROADCAST STUDIO
     private void broadcastStudio() {
         if (!hasAccess()) {
             loginScreen();
@@ -604,7 +593,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // RENDER ALL TEAMS
     private void renderTeams() {
         teamList.removeAllViews();
 
@@ -732,7 +720,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // SAVE ONE TEAM
     private void saveSingleTeam(int index,Button saveButton) {
         if (!hasAccess()) {
             saveButton.setEnabled(true);
@@ -823,7 +810,6 @@ public class MainActivity extends Activity {
         },5000);
     }
 
-    // SAVE ALL TEAMS
     private void saveTeams() {
         if (!hasAccess()) {
             loginScreen();
@@ -859,5 +845,13 @@ public class MainActivity extends Activity {
             .addOnFailureListener(e ->
                 status.setText(
                     "Private save failed: "+e.getMessage()));
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (updateManager != null) {
+            updateManager.unregister();
+        }
+        super.onDestroy();
     }
 }
