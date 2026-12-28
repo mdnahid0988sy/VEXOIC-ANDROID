@@ -202,6 +202,13 @@ public class MainActivity extends Activity {
             .child(u.getUid()).child("teams");
     }
 
+    private DatabaseReference organizationRef() {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null) return db.child("invalid");
+
+        return db.child("organizations").child(u.getUid());
+    }
+
     private String getOverlayUrl() {
         FirebaseUser u = auth.getCurrentUser();
         if (u == null) return "";
@@ -503,6 +510,11 @@ public class MainActivity extends Activity {
 
         copyOverlay.setOnClickListener(v -> copyOverlayUrl());
 
+        Button desk = button(
+            "ORGANIZATION & CASTER DESK",RED,page);
+
+        desk.setOnClickListener(v -> organizationCasterDesk());
+
         status = label("Loading teams...",13,WHITE);
         page.addView(status);
 
@@ -591,6 +603,113 @@ public class MainActivity extends Activity {
                 status.setText("Database Error: "+e.getMessage());
             }
         });
+    }
+
+    // ORGANIZATION & CASTER DESK
+
+    private void organizationCasterDesk() {
+        if (!hasAccess()) {
+            loginScreen();
+            return;
+        }
+
+        startPage("ORGANIZATION & CASTER DESK");
+
+        card("ORGANIZATION DETAILS",
+            "Organization এবং Caster-এর তথ্য এখানে সংরক্ষণ হবে",GOLD);
+
+        EditText orgName = input("Organization Name",false);
+        EditText orgLogo = input("Organization Logo HTTPS URL",false);
+
+        card("CASTER 01","First Caster Information",RED);
+
+        EditText caster1Name = input("Caster 1 Name",false);
+        EditText caster1Photo = input("Caster 1 Photo HTTPS URL",false);
+
+        card("CASTER 02","Second Caster Information",RED);
+
+        EditText caster2Name = input("Caster 2 Name",false);
+        EditText caster2Photo = input("Caster 2 Photo HTTPS URL",false);
+
+        TextView loadStatus = label("Loading saved information...",13,GOLD);
+        page.addView(loadStatus);
+
+        organizationRef().addListenerForSingleValueEvent(
+            new ValueEventListener() {
+                @Override
+                public void onDataChange(DataSnapshot snap) {
+                    orgName.setText(readText(snap,"organizationName"));
+                    orgLogo.setText(readText(snap,"organizationLogo"));
+
+                    caster1Name.setText(readText(snap,"caster1Name"));
+                    caster1Photo.setText(readText(snap,"caster1Photo"));
+
+                    caster2Name.setText(readText(snap,"caster2Name"));
+                    caster2Photo.setText(readText(snap,"caster2Photo"));
+
+                    loadStatus.setText("Saved information loaded ✓");
+                }
+
+                @Override
+                public void onCancelled(DatabaseError error) {
+                    loadStatus.setText("Load failed: "+error.getMessage());
+                }
+            }
+        );
+
+        Button save = button("SAVE / UPDATE INFORMATION",RED,page);
+
+        save.setOnClickListener(v -> {
+            if (!hasAccess()) {
+                loginScreen();
+                return;
+            }
+
+            save.setEnabled(false);
+            save.setText("SAVING...");
+
+            Map<String,Object> data = new HashMap<>();
+
+            data.put("organizationName",
+                orgName.getText().toString().trim());
+
+            data.put("organizationLogo",
+                orgLogo.getText().toString().trim());
+
+            data.put("caster1Name",
+                caster1Name.getText().toString().trim());
+
+            data.put("caster1Photo",
+                caster1Photo.getText().toString().trim());
+
+            data.put("caster2Name",
+                caster2Name.getText().toString().trim());
+
+            data.put("caster2Photo",
+                caster2Photo.getText().toString().trim());
+
+            organizationRef().updateChildren(data)
+                .addOnSuccessListener(result -> {
+                    save.setEnabled(true);
+                    save.setText("UPDATED ✓");
+                    loadStatus.setText("Information saved successfully!");
+                    toast("Organization & Caster information updated!");
+                })
+                .addOnFailureListener(error -> {
+                    save.setEnabled(true);
+                    save.setText("SAVE FAILED - RETRY");
+                    loadStatus.setText("Save failed: "+error.getMessage());
+                    toast("Firebase save failed");
+                });
+        });
+
+        Button back = button("BACK TO BROADCAST STUDIO",CARD,page);
+        back.setOnClickListener(v -> broadcastStudio());
+    }
+
+    private String readText(DataSnapshot snap,String key) {
+        String value = snap.child(key).getValue(String.class);
+        return value == null ? "" : value;
     }
 
     private void renderTeams() {
