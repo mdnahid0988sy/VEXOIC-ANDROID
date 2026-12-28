@@ -4,8 +4,7 @@ package com.vexoic.broadcast;
 import android.app.*;
 import android.os.*;
 import android.content.*;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -18,6 +17,7 @@ import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
 
 import java.util.*;
+import java.net.URL;
 
 public class MainActivity extends Activity {
 
@@ -67,12 +67,31 @@ public class MainActivity extends Activity {
         updateManager = new UpdateManager(this);
         updateManager.checkUpdate();
 
+        openCorrectScreen(getIntent());
+    }
+
+    private void openCorrectScreen(Intent intent) {
         if (auth.getCurrentUser() == null) {
             loginScreen();
+        } else if (intent != null &&
+            intent.getBooleanExtra("open_caster_desk", false)) {
+            organizationCasterDesk();
         } else if (isAdmin()) {
             adminDashboard();
         } else {
             userDashboard();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+
+        if (intent != null &&
+            intent.getBooleanExtra("open_caster_desk", false) &&
+            hasAccess()) {
+            organizationCasterDesk();
         }
     }
 
@@ -84,7 +103,7 @@ public class MainActivity extends Activity {
     private GradientDrawable shape(int color,int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(dp(15));
+        d.setCornerRadius(dp(12));
         if (stroke != 0) d.setStroke(dp(1),stroke);
         return d;
     }
@@ -94,6 +113,7 @@ public class MainActivity extends Activity {
         page.setOrientation(1);
         page.setPadding(dp(15),dp(15),dp(15),dp(25));
         page.setBackgroundColor(BG);
+
         page.addView(label(title,23,WHITE));
 
         ScrollView scroll = new ScrollView(this);
@@ -107,7 +127,7 @@ public class MainActivity extends Activity {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setTypeface(null,Typeface.BOLD);
+        t.setTypeface(null,1);
         t.setPadding(dp(5),dp(7),dp(5),dp(7));
         return t;
     }
@@ -118,6 +138,7 @@ public class MainActivity extends Activity {
         e.setTextColor(WHITE);
         e.setHintTextColor(Color.LTGRAY);
         e.setSingleLine(true);
+        e.setPadding(dp(12),0,dp(12),0);
         e.setBackground(shape(CARD,0));
         e.setInputType(password ? 129 : 33);
 
@@ -134,7 +155,7 @@ public class MainActivity extends Activity {
         b.setTextColor(color == GOLD ? Color.BLACK : WHITE);
         b.setTextSize(13);
         b.setAllCaps(false);
-        b.setTypeface(null,Typeface.BOLD);
+        b.setTypeface(null,1);
         b.setBackground(shape(color,color));
 
         LinearLayout.LayoutParams lp =
@@ -186,6 +207,17 @@ public class MainActivity extends Activity {
         return auth.getCurrentUser() != null;
     }
 
+    private DatabaseReference organizationRef() {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null) return db.child("invalid");
+        return db.child("organizations").child(u.getUid());
+    }
+
+    private String readText(DataSnapshot snap,String key) {
+        String value = snap.child(key).getValue(String.class);
+        return value == null ? "" : value;
+    }
+
     private DatabaseReference myTeams() {
         FirebaseUser u = auth.getCurrentUser();
         if (u == null) return db.child("invalid");
@@ -200,13 +232,6 @@ public class MainActivity extends Activity {
 
         return db.child("publicBroadcast")
             .child(u.getUid()).child("teams");
-    }
-
-    private DatabaseReference organizationRef() {
-        FirebaseUser u = auth.getCurrentUser();
-        if (u == null) return db.child("invalid");
-
-        return db.child("organizations").child(u.getUid());
     }
 
     private String getOverlayUrl() {
@@ -241,9 +266,7 @@ public class MainActivity extends Activity {
     }
 
     private void addInstallButton() {
-        Button b = button(
-            "DOWNLOAD UPDATE APK", GOLD, page);
-
+        Button b = button("DOWNLOAD UPDATE APK",GOLD,page);
         b.setOnClickListener(v -> {
             if (updateManager != null) {
                 updateManager.downloadApk();
@@ -253,6 +276,8 @@ public class MainActivity extends Activity {
         });
     }
 
+    // LOGIN
+
     private void loginScreen() {
         startPage("♛ VEXOIC");
         page.addView(label("LIVE • STREAM • GROW",12,RED));
@@ -261,7 +286,6 @@ public class MainActivity extends Activity {
         EditText pass = input("Password",true);
 
         Button login = button("USER LOGIN",RED,page);
-
         login.setOnClickListener(v ->
             auth.signInWithEmailAndPassword(
                 email.getText().toString().trim(),
@@ -281,7 +305,6 @@ public class MainActivity extends Activity {
         );
 
         Button create = button("CREATE ACCOUNT",CARD,page);
-
         create.setOnClickListener(v -> {
             String e = email.getText().toString().trim();
             String p = pass.getText().toString();
@@ -295,7 +318,6 @@ public class MainActivity extends Activity {
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         FirebaseUser u = auth.getCurrentUser();
-
                         if (u != null) {
                             db.child("users").child(u.getUid())
                                 .child("email").setValue(u.getEmail())
@@ -304,8 +326,7 @@ public class MainActivity extends Activity {
                                 );
                         }
                     } else {
-                        toast("Account তৈরি হয়নি: " +
-                            task.getException());
+                        toast("Account তৈরি হয়নি");
                     }
                 });
         });
@@ -313,7 +334,6 @@ public class MainActivity extends Activity {
         card("ADMIN ACCESS","Administrator Login",GOLD);
 
         Button admin = button("ADMIN LOGIN",GOLD,page);
-
         admin.setOnClickListener(v ->
             auth.signInWithEmailAndPassword(
                 email.getText().toString().trim(),
@@ -329,6 +349,8 @@ public class MainActivity extends Activity {
         );
     }
 
+    // USER DASHBOARD
+
     private void userDashboard() {
         FirebaseUser u = auth.getCurrentUser();
 
@@ -343,18 +365,17 @@ public class MainActivity extends Activity {
         card("WELCOME BACK",u.getEmail(),RED);
         card("YOUR ACCESS","FREE • UNLIMITED ACCESS",GOLD);
 
-        Button studio = button(
-            "OPEN BROADCAST STUDIO",RED,page);
-
+        Button studio = button("OPEN BROADCAST STUDIO",RED,page);
         studio.setOnClickListener(v -> broadcastStudio());
 
         Button logout = button("LOG OUT",CARD,page);
-
         logout.setOnClickListener(v -> {
             auth.signOut();
             loginScreen();
         });
     }
+
+    // ADMIN DASHBOARD
 
     private void adminDashboard() {
         startPage("♛ VEXOIC ADMIN");
@@ -363,18 +384,17 @@ public class MainActivity extends Activity {
         card("ADMIN CONTROL CENTER",
             "Administrator: All features unlocked",GOLD);
 
-        Button studio = button(
-            "OPEN BROADCAST STUDIO",RED,page);
-
+        Button studio = button("OPEN BROADCAST STUDIO",RED,page);
         studio.setOnClickListener(v -> broadcastStudio());
 
         Button logout = button("ADMIN LOG OUT",CARD,page);
-
         logout.setOnClickListener(v -> {
             auth.signOut();
             loginScreen();
         });
     }
+
+    // FREE FIRE
 
     private void openGame() {
         try {
@@ -391,6 +411,8 @@ public class MainActivity extends Activity {
             toast("Free Fire চালু হয়নি");
         }
     }
+
+    // SCREEN CAPTURE
 
     private void requestScreenCapture() {
         if (!hasAccess()) {
@@ -446,8 +468,7 @@ public class MainActivity extends Activity {
 
                 toast("Screen Capture Test Started");
             } catch (Exception e) {
-                toast("Capture Service চালু হয়নি: "+
-                    e.getMessage());
+                toast("Capture Service চালু হয়নি: "+e.getMessage());
             }
         }
     }
@@ -456,6 +477,8 @@ public class MainActivity extends Activity {
         stopService(new Intent(this,BroadcastService.class));
         toast("Screen Capture Stopped");
     }
+
+    // FLOATING PANEL
 
     private void startFloatingPanel() {
         if (!hasAccess()) {
@@ -494,6 +517,8 @@ public class MainActivity extends Activity {
         toast("Floating Panel বন্ধ হয়েছে");
     }
 
+    // BROADCAST STUDIO
+
     private void broadcastStudio() {
         if (!hasAccess()) {
             loginScreen();
@@ -505,15 +530,11 @@ public class MainActivity extends Activity {
         card("12 TEAM CONTROL",
             "প্রত্যেক ইউজারের আলাদা Team Data",GOLD);
 
-        Button copyOverlay = button(
-            "COPY OVERLAY URL",GOLD,page);
-
+        Button copyOverlay = button("COPY OVERLAY URL",GOLD,page);
         copyOverlay.setOnClickListener(v -> copyOverlayUrl());
 
-        Button desk = button(
-            "ORGANIZATION & CASTER DESK",RED,page);
-
-        desk.setOnClickListener(v -> organizationCasterDesk());
+        Button caster = button("ORGANIZATION & CASTER DESK",RED,page);
+        caster.setOnClickListener(v -> organizationCasterDesk());
 
         status = label("Loading teams...",13,WHITE);
         page.addView(status);
@@ -521,37 +542,26 @@ public class MainActivity extends Activity {
         Button game = button("OPEN FREE FIRE",GOLD,page);
         game.setOnClickListener(v -> openGame());
 
-        Button capture = button(
-            "START SCREEN CAPTURE TEST",RED,page);
-
+        Button capture = button("START SCREEN CAPTURE TEST",RED,page);
         capture.setOnClickListener(v -> requestScreenCapture());
 
-        Button stop = button(
-            "STOP SCREEN CAPTURE",CARD,page);
-
+        Button stop = button("STOP SCREEN CAPTURE",CARD,page);
         stop.setOnClickListener(v -> stopScreenCapture());
 
-        Button floating = button(
-            "START FLOATING CONTROL PANEL",GOLD,page);
-
+        Button floating = button("START FLOATING CONTROL PANEL",GOLD,page);
         floating.setOnClickListener(v -> startFloatingPanel());
 
-        Button stopFloat = button(
-            "STOP FLOATING PANEL",CARD,page);
-
+        Button stopFloat = button("STOP FLOATING PANEL",CARD,page);
         stopFloat.setOnClickListener(v -> stopFloatingPanel());
 
         teamList = new LinearLayout(this);
         teamList.setOrientation(1);
         page.addView(teamList);
 
-        Button save = button(
-            "SAVE ALL 12 TEAMS",RED,page);
-
+        Button save = button("SAVE ALL 12 TEAMS",RED,page);
         save.setOnClickListener(v -> saveTeams());
 
         Button back = button("BACK",CARD,page);
-
         back.setOnClickListener(v -> {
             if (isAdmin()) adminDashboard();
             else userDashboard();
@@ -559,158 +569,42 @@ public class MainActivity extends Activity {
 
         myTeams().addListenerForSingleValueEvent(
             new ValueEventListener() {
-
-            @Override
-            public void onDataChange(DataSnapshot snap) {
-                teams.clear();
-
-                for (int i=0;i<12;i++) {
-                    Team t = new Team();
-
-                    DataSnapshot x =
-                        snap.child(String.valueOf(i));
-
-                    String name =
-                        x.child("name").getValue(String.class);
-
-                    t.name = name == null ?
-                        "TEAM "+(i+1) : name;
-
-                    String logo =
-                        x.child("logo").getValue(String.class);
-
-                    t.logo = logo == null ? "" : logo;
-
-                    Long k =
-                        x.child("kills").getValue(Long.class);
-
-                    t.kills = k == null ? 0 : k.intValue();
-
-                    Boolean e =
-                        x.child("eliminated").getValue(Boolean.class);
-
-                    t.eliminated = e != null && e;
-
-                    teams.add(t);
-                }
-
-                status.setText("১২টি টিম প্রস্তুত");
-                renderTeams();
-            }
-
-            @Override
-            public void onCancelled(DatabaseError e) {
-                status.setText("Database Error: "+e.getMessage());
-            }
-        });
-    }
-
-    // ORGANIZATION & CASTER DESK
-
-    private void organizationCasterDesk() {
-        if (!hasAccess()) {
-            loginScreen();
-            return;
-        }
-
-        startPage("ORGANIZATION & CASTER DESK");
-
-        card("ORGANIZATION DETAILS",
-            "Organization এবং Caster-এর তথ্য এখানে সংরক্ষণ হবে",GOLD);
-
-        EditText orgName = input("Organization Name",false);
-        EditText orgLogo = input("Organization Logo HTTPS URL",false);
-
-        card("CASTER 01","First Caster Information",RED);
-
-        EditText caster1Name = input("Caster 1 Name",false);
-        EditText caster1Photo = input("Caster 1 Photo HTTPS URL",false);
-
-        card("CASTER 02","Second Caster Information",RED);
-
-        EditText caster2Name = input("Caster 2 Name",false);
-        EditText caster2Photo = input("Caster 2 Photo HTTPS URL",false);
-
-        TextView loadStatus = label("Loading saved information...",13,GOLD);
-        page.addView(loadStatus);
-
-        organizationRef().addListenerForSingleValueEvent(
-            new ValueEventListener() {
                 @Override
                 public void onDataChange(DataSnapshot snap) {
-                    orgName.setText(readText(snap,"organizationName"));
-                    orgLogo.setText(readText(snap,"organizationLogo"));
+                    teams.clear();
 
-                    caster1Name.setText(readText(snap,"caster1Name"));
-                    caster1Photo.setText(readText(snap,"caster1Photo"));
+                    for (int i=0;i<12;i++) {
+                        Team t = new Team();
+                        DataSnapshot x = snap.child(String.valueOf(i));
 
-                    caster2Name.setText(readText(snap,"caster2Name"));
-                    caster2Photo.setText(readText(snap,"caster2Photo"));
+                        String name = x.child("name").getValue(String.class);
+                        t.name = name == null ? "TEAM "+(i+1) : name;
 
-                    loadStatus.setText("Saved information loaded ✓");
+                        String logo = x.child("logo").getValue(String.class);
+                        t.logo = logo == null ? "" : logo;
+
+                        Long k = x.child("kills").getValue(Long.class);
+                        t.kills = k == null ? 0 : k.intValue();
+
+                        Boolean e = x.child("eliminated").getValue(Boolean.class);
+                        t.eliminated = e != null && e;
+
+                        teams.add(t);
+                    }
+
+                    status.setText("১২টি টিম প্রস্তুত");
+                    renderTeams();
                 }
 
                 @Override
-                public void onCancelled(DatabaseError error) {
-                    loadStatus.setText("Load failed: "+error.getMessage());
+                public void onCancelled(DatabaseError e) {
+                    status.setText("Database Error: "+e.getMessage());
                 }
             }
         );
-
-        Button save = button("SAVE / UPDATE INFORMATION",RED,page);
-
-        save.setOnClickListener(v -> {
-            if (!hasAccess()) {
-                loginScreen();
-                return;
-            }
-
-            save.setEnabled(false);
-            save.setText("SAVING...");
-
-            Map<String,Object> data = new HashMap<>();
-
-            data.put("organizationName",
-                orgName.getText().toString().trim());
-
-            data.put("organizationLogo",
-                orgLogo.getText().toString().trim());
-
-            data.put("caster1Name",
-                caster1Name.getText().toString().trim());
-
-            data.put("caster1Photo",
-                caster1Photo.getText().toString().trim());
-
-            data.put("caster2Name",
-                caster2Name.getText().toString().trim());
-
-            data.put("caster2Photo",
-                caster2Photo.getText().toString().trim());
-
-            organizationRef().updateChildren(data)
-                .addOnSuccessListener(result -> {
-                    save.setEnabled(true);
-                    save.setText("UPDATED ✓");
-                    loadStatus.setText("Information saved successfully!");
-                    toast("Organization & Caster information updated!");
-                })
-                .addOnFailureListener(error -> {
-                    save.setEnabled(true);
-                    save.setText("SAVE FAILED - RETRY");
-                    loadStatus.setText("Save failed: "+error.getMessage());
-                    toast("Firebase save failed");
-                });
-        });
-
-        Button back = button("BACK TO BROADCAST STUDIO",CARD,page);
-        back.setOnClickListener(v -> broadcastStudio());
     }
 
-    private String readText(DataSnapshot snap,String key) {
-        String value = snap.child(key).getValue(String.class);
-        return value == null ? "" : value;
-    }
+    // TEAM LIST
 
     private void renderTeams() {
         teamList.removeAllViews();
@@ -722,12 +616,10 @@ public class MainActivity extends Activity {
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(1);
             box.setPadding(dp(10),dp(8),dp(10),dp(8));
-            box.setBackground(shape(
-                CARD,t.eliminated ? RED : GOLD));
+            box.setBackground(shape(CARD,t.eliminated ? RED : GOLD));
 
             LinearLayout.LayoutParams bp =
                 new LinearLayout.LayoutParams(-1,-2);
-
             bp.topMargin = dp(8);
             teamList.addView(box,bp);
 
@@ -739,19 +631,13 @@ public class MainActivity extends Activity {
             name.setHint("Team Name");
             name.setSingleLine(true);
             name.setBackground(shape(BG,0));
-
-            box.addView(name,
-                new LinearLayout.LayoutParams(-1,dp(48)));
+            box.addView(name,new LinearLayout.LayoutParams(-1,dp(48)));
 
             name.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(
-                    CharSequence s,int a,int c,int f) {}
-
-                public void onTextChanged(
-                    CharSequence s,int a,int b,int c) {
+                public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
+                public void onTextChanged(CharSequence s,int a,int b,int c) {
                     teams.get(index).name = s.toString();
                 }
-
                 public void afterTextChanged(Editable e) {}
             });
 
@@ -761,19 +647,13 @@ public class MainActivity extends Activity {
             logo.setTextColor(WHITE);
             logo.setSingleLine(true);
             logo.setBackground(shape(BG,0));
-
-            box.addView(logo,
-                new LinearLayout.LayoutParams(-1,dp(48)));
+            box.addView(logo,new LinearLayout.LayoutParams(-1,dp(48)));
 
             logo.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(
-                    CharSequence s,int a,int c,int f) {}
-
-                public void onTextChanged(
-                    CharSequence s,int a,int b,int c) {
+                public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
+                public void onTextChanged(CharSequence s,int a,int b,int c) {
                     teams.get(index).logo = s.toString();
                 }
-
                 public void afterTextChanged(Editable e) {}
             });
 
@@ -785,12 +665,10 @@ public class MainActivity extends Activity {
             box.addView(count);
 
             LinearLayout actions = new LinearLayout(this);
-            actions.setOrientation(0);
             box.addView(actions);
 
             Button minus = smallButton("−",CARD,actions);
             Button plus = smallButton("+ KILL",GOLD,actions);
-
             Button elim = smallButton(
                 t.eliminated ? "REACTIVATE" : "ELIMINATED",
                 t.eliminated ? CARD : RED,actions);
@@ -798,42 +676,30 @@ public class MainActivity extends Activity {
             minus.setOnClickListener(v -> {
                 if (teams.get(index).kills > 0)
                     teams.get(index).kills--;
-
                 updateCount(count,index);
             });
 
             plus.setOnClickListener(v -> {
                 if (!teams.get(index).eliminated)
                     teams.get(index).kills++;
-
                 updateCount(count,index);
             });
 
             elim.setOnClickListener(v -> {
                 Team x = teams.get(index);
                 x.eliminated = !x.eliminated;
-
                 updateCount(count,index);
-
-                elim.setText(
-                    x.eliminated ? "REACTIVATE" : "ELIMINATED");
-
+                elim.setText(x.eliminated ? "REACTIVATE" : "ELIMINATED");
                 if (x.eliminated) showElimination(x.name);
             });
 
-            Button saveOne = button(
-                "SAVE TEAM "+(index+1),GOLD,box);
-
+            Button saveOne = button("SAVE TEAM "+(index+1),GOLD,box);
             saveOne.setOnClickListener(v -> {
-                teams.get(index).name =
-                    name.getText().toString().trim();
-
-                teams.get(index).logo =
-                    logo.getText().toString().trim();
+                teams.get(index).name = name.getText().toString().trim();
+                teams.get(index).logo = logo.getText().toString().trim();
 
                 saveOne.setText("SAVING...");
                 saveOne.setEnabled(false);
-
                 saveSingleTeam(index,saveOne);
             });
         }
@@ -862,53 +728,38 @@ public class MainActivity extends Activity {
                     .addOnSuccessListener(publicResult -> {
                         saveButton.setEnabled(true);
                         saveButton.setText("SAVED ✓");
-
                         if (status != null)
-                            status.setText(
-                                "TEAM "+(index+1)+
-                                " saved to public scoreboard");
-
+                            status.setText("TEAM "+(index+1)+" saved");
                         toast("Team "+(index+1)+" Updated");
                     })
                     .addOnFailureListener(e -> {
                         saveButton.setEnabled(true);
                         saveButton.setText("PUBLIC SAVE FAILED - RETRY");
-
                         if (status != null)
-                            status.setText(
-                                "Public scoreboard save failed: "+
-                                e.getMessage());
-
-                        toast("Public scoreboard save failed");
+                            status.setText("Public save failed: "+e.getMessage());
                     })
             )
             .addOnFailureListener(e -> {
                 saveButton.setEnabled(true);
                 saveButton.setText("SAVE FAILED - RETRY");
-
                 if (status != null)
-                    status.setText(
-                        "Private save failed: "+e.getMessage());
+                    status.setText("Private save failed: "+e.getMessage());
             });
     }
 
     private void updateCount(TextView view,int index) {
         Team t = teams.get(index);
-
         view.setText("KILLS: "+t.kills+
             (t.eliminated ? " • ELIMINATED" : ""));
     }
 
     private void showElimination(String team) {
         TextView view = new TextView(this);
-
-        view.setText(
-            "✦ "+team.toUpperCase(Locale.ROOT)+" ✦\n\nELIMINATED");
-
+        view.setText("✦ "+team.toUpperCase(Locale.ROOT)+" ✦\n\nELIMINATED");
         view.setTextColor(WHITE);
         view.setTextSize(23);
         view.setGravity(Gravity.CENTER);
-        view.setTypeface(null,Typeface.BOLD);
+        view.setTypeface(null,1);
         view.setPadding(dp(20),dp(35),dp(20),dp(35));
         view.setBackground(shape(Color.rgb(75,8,24),GOLD));
 
@@ -916,7 +767,6 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setView(view).create();
 
         dialog.show();
-
         view.setScaleX(.3f);
         view.setScaleY(.3f);
         view.setAlpha(0f);
@@ -936,17 +786,14 @@ public class MainActivity extends Activity {
         }
 
         status.setText("Saving all teams...");
-
         ArrayList<Map<String,Object>> data = new ArrayList<>();
 
         for (Team t:teams) {
             Map<String,Object> item = new HashMap<>();
-
             item.put("name",t.name);
             item.put("logo",t.logo);
             item.put("kills",t.kills);
             item.put("eliminated",t.eliminated);
-
             data.add(item);
         }
 
@@ -954,23 +801,256 @@ public class MainActivity extends Activity {
             .addOnSuccessListener(v ->
                 publicTeams().setValue(data)
                     .addOnSuccessListener(publicResult ->
-                        status.setText(
-                            "All 12 teams saved to public scoreboard!"))
+                        status.setText("All 12 teams saved!"))
                     .addOnFailureListener(e ->
-                        status.setText(
-                            "Public scoreboard save failed: "+
-                            e.getMessage()))
+                        status.setText("Public save failed: "+e.getMessage()))
             )
             .addOnFailureListener(e ->
-                status.setText(
-                    "Private save failed: "+e.getMessage()));
+                status.setText("Private save failed: "+e.getMessage()));
     }
 
-    @Override
-    protected void onDestroy() {
-        if (updateManager != null) {
-            updateManager.unregister();
+    // OFFICIAL CASTER DESK
+
+    private void organizationCasterDesk() {
+        if (!hasAccess()) {
+            loginScreen();
+            return;
         }
-        super.onDestroy();
+
+        startPage("♛ VEXOIC");
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(10),dp(8),dp(10),dp(8));
+        header.setBackground(shape(CARD,RED));
+        page.addView(header);
+
+        TextView brand = label("♛ VEXOIC",25,WHITE);
+        header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        header.addView(label("● ONLINE",12,Color.GREEN));
+
+        TextView title = label("CASTER DESK",23,GOLD);
+        title.setGravity(Gravity.CENTER);
+        page.addView(title);
+
+        TextView subtitle = label(
+            "OFFICIAL BROADCAST TEAM",11,Color.LTGRAY);
+        subtitle.setGravity(Gravity.CENTER);
+        page.addView(subtitle);
+
+        LinearLayout org = new LinearLayout(this);
+        org.setGravity(Gravity.CENTER_VERTICAL);
+        org.setPadding(dp(10),dp(10),dp(10),dp(10));
+        org.setBackground(shape(CARD,GOLD));
+        page.addView(org);
+
+        ImageView orgPhoto = new ImageView(this);
+        orgPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        org.addView(orgPhoto,
+            new LinearLayout.LayoutParams(dp(85),dp(85)));
+
+        LinearLayout orgInfo = new LinearLayout(this);
+        orgInfo.setOrientation(1);
+        orgInfo.setPadding(dp(10),0,0,0);
+        org.addView(orgInfo,
+            new LinearLayout.LayoutParams(0,-2,1));
+
+        orgInfo.addView(label("ORGANIZATION",11,GOLD));
+        TextView orgName = label("Loading...",19,WHITE);
+        orgInfo.addView(orgName);
+        orgInfo.addView(label("OFFICIAL PARTNER",10,Color.LTGRAY));
+
+        page.addView(label("CASTER LINEUP",17,GOLD));
+
+        LinearLayout row = new LinearLayout(this);
+        page.addView(row);
+
+        LinearLayout c1 = casterCard("CASTER 1");
+        LinearLayout c2 = casterCard("CASTER 2");
+
+        LinearLayout.LayoutParams cp =
+            new LinearLayout.LayoutParams(0,-2,1);
+        cp.setMargins(dp(3),dp(3),dp(3),dp(3));
+        row.addView(c1,cp);
+
+        LinearLayout.LayoutParams cp2 =
+            new LinearLayout.LayoutParams(0,-2,1);
+        cp2.setMargins(dp(3),dp(3),dp(3),dp(3));
+        row.addView(c2,cp2);
+
+        ImageView p1 = (ImageView)c1.getTag();
+        ImageView p2 = (ImageView)c2.getTag();
+
+        TextView n1 = (TextView)c1.getChildAt(2);
+        TextView n2 = (TextView)c2.getChildAt(2);
+
+        TextView live = label(
+            "● LIVE DATA • FIREBASE",11,Color.GREEN);
+        live.setGravity(Gravity.CENTER);
+        page.addView(live);
+
+        Button edit = button(
+            "EDIT ORGANIZATION & CASTERS",RED,page);
+        edit.setOnClickListener(v -> organizationCasterEdit());
+
+        Button refresh = button("REFRESH DATA",CARD,page);
+        refresh.setOnClickListener(v -> organizationCasterDesk());
+
+        Button back = button("BACK TO BROADCAST STUDIO",CARD,page);
+        back.setOnClickListener(v -> broadcastStudio());
+
+        organizationRef().addListenerForSingleValueEvent(
+            new ValueEventListener() {
+                @Override
+                public void onDataChange(DataSnapshot snap) {
+                    String name = readText(snap,"organizationName");
+
+                    orgName.setText(name.isEmpty() ?
+                        "YOUR ORGANIZATION" : name);
+
+                    n1.setText(readText(snap,"caster1Name"));
+                    n2.setText(readText(snap,"caster2Name"));
+
+                    loadImageUrl(orgPhoto,
+                        readText(snap,"organizationLogo"));
+
+                    loadImageUrl(p1,
+                        readText(snap,"caster1Photo"));
+
+                    loadImageUrl(p2,
+                        readText(snap,"caster2Photo"));
+                }
+
+                @Override
+                public void onCancelled(DatabaseError error) {
+                    live.setText("DATABASE ERROR");
+                }
+            }
+        );
+    }
+
+    private LinearLayout casterCard(String title) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(1);
+        box.setPadding(dp(7),dp(7),dp(7),dp(7));
+        box.setBackground(shape(CARD,RED));
+
+        TextView tag = label(title,12,WHITE);
+        tag.setGravity(Gravity.CENTER);
+        box.addView(tag);
+
+        ImageView photo = new ImageView(this);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setBackground(shape(BG,GOLD));
+
+        LinearLayout.LayoutParams pp =
+            new LinearLayout.LayoutParams(-1,dp(135));
+        pp.topMargin = dp(5);
+        box.addView(photo,pp);
+
+        TextView name = label("Caster Name",14,WHITE);
+        name.setGravity(Gravity.CENTER);
+        box.addView(name);
+
+        TextView role = label("VEXOIC CASTER",10,Color.LTGRAY);
+        role.setGravity(Gravity.CENTER);
+        box.addView(role);
+
+        box.setTag(photo);
+        return box;
+    }
+
+    private void loadImageUrl(ImageView target,String link) {
+        if (link == null || link.trim().isEmpty()) return;
+
+        new Thread(() -> {
+            try {
+                Bitmap bitmap = BitmapFactory.decodeStream(
+                    new URL(link.trim()).openStream());
+
+                if (bitmap != null) {
+                    runOnUiThread(() ->
+                        target.setImageBitmap(bitmap));
+                }
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private void organizationCasterEdit() {
+        if (!hasAccess()) {
+            loginScreen();
+            return;
+        }
+
+        startPage("EDIT CASTER INFORMATION");
+
+        EditText orgName = input("Organization Name",false);
+        EditText orgLogo = input("Organization Logo HTTPS URL",false);
+
+        EditText c1Name = input("Caster 1 Name",false);
+        EditText c1Photo = input("Caster 1 Photo HTTPS URL",false);
+
+        EditText c2Name = input("Caster 2 Name",false);
+        EditText c2Photo = input("Caster 2 Photo HTTPS URL",false);
+
+        organizationRef().addListenerForSingleValueEvent(
+            new ValueEventListener() {
+                @Override
+                public void onDataChange(DataSnapshot snap) {
+                    orgName.setText(readText(snap,"organizationName"));
+                    orgLogo.setText(readText(snap,"organizationLogo"));
+                    c1Name.setText(readText(snap,"caster1Name"));
+                    c1Photo.setText(readText(snap,"caster1Photo"));
+                    c2Name.setText(readText(snap,"caster2Name"));
+                    c2Photo.setText(readText(snap,"caster2Photo"));
+                }
+
+                @Override
+                public void onCancelled(DatabaseError error) {
+                    toast("Firebase load failed");
+                }
+            }
+        );
+
+        Button save = button("SAVE / UPDATE",RED,page);
+
+        save.setOnClickListener(v -> {
+            Map<String,Object> data = new HashMap<>();
+
+            data.put("organizationName",
+                orgName.getText().toString().trim());
+
+            data.put("organizationLogo",
+                orgLogo.getText().toString().trim());
+
+            data.put("caster1Name",
+                c1Name.getText().toString().trim());
+
+            data.put("caster1Photo",
+                c1Photo.getText().toString().trim());
+
+            data.put("caster2Name",
+                c2Name.getText().toString().trim());
+
+            data.put("caster2Photo",
+                c2Photo.getText().toString().trim());
+
+            save.setEnabled(false);
+            save.setText("SAVING...");
+
+            organizationRef().updateChildren(data)
+                .addOnSuccessListener(result -> {
+                    toast("Information Updated!");
+                    organizationCasterDesk();
+                })
+                .addOnFailureListener(error -> {
+                    save.setEnabled(true);
+                    save.setText("SAVE / UPDATE");
+                    toast("Save Failed: "+error.getMessage());
+                });
+        });
+
+        Button back = button("BACK TO CASTER DESK",CARD,page);
+        back.setOnClickListener(v -> organizationCasterDesk());
     }
 }
