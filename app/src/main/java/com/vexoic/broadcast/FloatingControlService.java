@@ -180,6 +180,20 @@ public class FloatingControlService extends Service {
         statusText = text("Loading teams...",10,0xffffc52b);
         panel.addView(statusText);
 
+        // NEW: CASTER DESK BUTTON
+        Button casterDesk = button("CASTER DESK",0xffd71935);
+        panel.addView(casterDesk,
+            new LinearLayout.LayoutParams(-1,dp(40)));
+
+        casterDesk.setOnClickListener(v -> openCasterDesk());
+
+        // NEW: BACK TO MATCH BUTTON
+        Button backMatch = button("BACK TO MATCH",0xffffc52b);
+        panel.addView(backMatch,
+            new LinearLayout.LayoutParams(-1,dp(40)));
+
+        backMatch.setOnClickListener(v -> openFreeFire());
+
         ScrollView scroll = new ScrollView(this);
         teamContainer = new LinearLayout(this);
         teamContainer.setOrientation(1);
@@ -243,6 +257,44 @@ public class FloatingControlService extends Service {
                 return false;
             }
         });
+    }
+
+    // Opens Organization & Caster Desk
+    private void openCasterDesk() {
+        try {
+            Intent intent = new Intent(this,MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK |
+                Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            intent.putExtra("open_caster_desk",true);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this,
+                "Caster Desk খুলতে সমস্যা হয়েছে",
+                Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // Opens Free Fire
+    private void openFreeFire() {
+        try {
+            Intent launch = getPackageManager()
+                .getLaunchIntentForPackage("com.dts.freefireth");
+
+            if (launch == null) {
+                Toast.makeText(this,
+                    "Free Fire ইনস্টল পাওয়া যায়নি",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+
+        } catch (Exception e) {
+            Toast.makeText(this,
+                "Free Fire চালু হয়নি",
+                Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void collapsePanel() {
