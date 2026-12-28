@@ -73,9 +73,6 @@ public class MainActivity extends Activity {
     private void openCorrectScreen(Intent intent) {
         if (auth.getCurrentUser() == null) {
             loginScreen();
-        } else if (intent != null &&
-            intent.getBooleanExtra("open_caster_desk", false)) {
-            organizationCasterDesk();
         } else if (isAdmin()) {
             adminDashboard();
         } else {
@@ -87,17 +84,19 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        openCorrectScreen(intent);
+    }
 
-        if (intent != null &&
-            intent.getBooleanExtra("open_caster_desk", false) &&
-            hasAccess()) {
-            organizationCasterDesk();
+    @Override
+    protected void onDestroy() {
+        if (updateManager != null) {
+            updateManager.unregister();
         }
+        super.onDestroy();
     }
 
     private int dp(int n) {
-        return (int)(n *
-            getResources().getDisplayMetrics().density + .5f);
+        return (int)(n * getResources().getDisplayMetrics().density + .5f);
     }
 
     private GradientDrawable shape(int color,int stroke) {
@@ -113,7 +112,6 @@ public class MainActivity extends Activity {
         page.setOrientation(1);
         page.setPadding(dp(15),dp(15),dp(15),dp(25));
         page.setBackgroundColor(BG);
-
         page.addView(label(title,23,WHITE));
 
         ScrollView scroll = new ScrollView(this);
@@ -207,10 +205,23 @@ public class MainActivity extends Activity {
         return auth.getCurrentUser() != null;
     }
 
+    // Always use the official Admin data.
     private DatabaseReference organizationRef() {
-        FirebaseUser u = auth.getCurrentUser();
-        if (u == null) return db.child("invalid");
-        return db.child("organizations").child(u.getUid());
+        return db.child("organizations").child(ADMIN_UID);
+    }
+
+    private DatabaseReference myTeams() {
+        return db.child("users").child(ADMIN_UID)
+            .child("broadcast").child("teams");
+    }
+
+    private DatabaseReference publicTeams() {
+        return db.child("publicBroadcast")
+            .child(ADMIN_UID).child("teams");
+    }
+
+    private DatabaseReference publicBroadcastRef() {
+        return db.child("publicBroadcast").child(ADMIN_UID);
     }
 
     private String readText(DataSnapshot snap,String key) {
@@ -218,36 +229,11 @@ public class MainActivity extends Activity {
         return value == null ? "" : value;
     }
 
-    private DatabaseReference myTeams() {
-        FirebaseUser u = auth.getCurrentUser();
-        if (u == null) return db.child("invalid");
-
-        return db.child("users").child(u.getUid())
-            .child("broadcast").child("teams");
-    }
-
-    private DatabaseReference publicTeams() {
-        FirebaseUser u = auth.getCurrentUser();
-        if (u == null) return db.child("invalid");
-
-        return db.child("publicBroadcast")
-            .child(u.getUid()).child("teams");
-    }
-
     private String getOverlayUrl() {
-        FirebaseUser u = auth.getCurrentUser();
-        if (u == null) return "";
-        return OVERLAY_BASE + u.getUid();
+        return OVERLAY_BASE + ADMIN_UID;
     }
 
     private void copyOverlayUrl() {
-        String url = getOverlayUrl();
-
-        if (url.isEmpty()) {
-            toast("Login required");
-            return;
-        }
-
         android.content.ClipboardManager clipboard =
             (android.content.ClipboardManager)
             getSystemService(CLIPBOARD_SERVICE);
@@ -257,12 +243,23 @@ public class MainActivity extends Activity {
             return;
         }
 
-        android.content.ClipData clip =
+        clipboard.setPrimaryClip(
             android.content.ClipData.newPlainText(
-                "VEXOIC Overlay URL",url);
+                "VEXOIC Overlay URL",getOverlayUrl()
+            )
+        );
 
-        clipboard.setPrimaryClip(clip);
-        toast("Overlay URL Copied Successfully!");
+        toast("Official Overlay URL Copied!");
+    }
+
+    private void openOfficialOverlay() {
+        try {
+            Intent intent = new Intent(
+                Intent.ACTION_VIEW,Uri.parse(getOverlayUrl()));
+            startActivity(intent);
+        } catch (Exception e) {
+            toast("Overlay খুলতে পারেনি");
+        }
     }
 
     private void addInstallButton() {
@@ -270,8 +267,6 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> {
             if (updateManager != null) {
                 updateManager.downloadApk();
-            } else {
-                toast("Update system unavailable");
             }
         });
     }
@@ -293,8 +288,7 @@ public class MainActivity extends Activity {
             ).addOnCompleteListener(task -> {
                 if (task.isSuccessful()) {
                     if (isAdmin()) {
-                        auth.signOut();
-                        toast("Admin Login ব্যবহার করো");
+                        adminDashboard();
                     } else {
                         userDashboard();
                     }
@@ -320,10 +314,8 @@ public class MainActivity extends Activity {
                         FirebaseUser u = auth.getCurrentUser();
                         if (u != null) {
                             db.child("users").child(u.getUid())
-                                .child("email").setValue(u.getEmail())
-                                .addOnCompleteListener(
-                                    saveTask -> userDashboard()
-                                );
+                                .child("email").setValue(u.getEmail());
+                            userDashboard();
                         }
                     } else {
                         toast("Account তৈরি হয়নি");
@@ -353,7 +345,6 @@ public class MainActivity extends Activity {
 
     private void userDashboard() {
         FirebaseUser u = auth.getCurrentUser();
-
         if (u == null) {
             loginScreen();
             return;
@@ -363,10 +354,16 @@ public class MainActivity extends Activity {
         addInstallButton();
 
         card("WELCOME BACK",u.getEmail(),RED);
-        card("YOUR ACCESS","FREE • UNLIMITED ACCESS",GOLD);
+        card("YOUR ACCESS","LIVE BROADCAST VIEWER",GOLD);
 
-        Button studio = button("OPEN BROADCAST STUDIO",RED,page);
-        studio.setOnClickListener(v -> broadcastStudio());
+        Button watch = button("WATCH OFFICIAL LIVE",RED,page);
+        watch.setOnClickListener(v -> openOfficialOverlay());
+
+        Button caster = button("VIEW CASTER DESK",GOLD,page);
+        caster.setOnClickListener(v -> organizationCasterDesk());
+
+        Button copy = button("COPY LIVE OVERLAY URL",CARD,page);
+        copy.setOnClickListener(v -> copyOverlayUrl());
 
         Button logout = button("LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
@@ -378,14 +375,22 @@ public class MainActivity extends Activity {
     // ADMIN DASHBOARD
 
     private void adminDashboard() {
+        if (!isAdmin()) {
+            userDashboard();
+            return;
+        }
+
         startPage("♛ VEXOIC ADMIN");
         addInstallButton();
 
         card("ADMIN CONTROL CENTER",
-            "Administrator: All features unlocked",GOLD);
+            "Official Broadcast Administrator",GOLD);
 
         Button studio = button("OPEN BROADCAST STUDIO",RED,page);
         studio.setOnClickListener(v -> broadcastStudio());
+
+        Button caster = button("ORGANIZATION & CASTER DESK",GOLD,page);
+        caster.setOnClickListener(v -> organizationCasterDesk());
 
         Button logout = button("ADMIN LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
@@ -415,8 +420,8 @@ public class MainActivity extends Activity {
     // SCREEN CAPTURE
 
     private void requestScreenCapture() {
-        if (!hasAccess()) {
-            loginScreen();
+        if (!isAdmin()) {
+            toast("শুধু Admin Screen Capture চালু করতে পারবে");
             return;
         }
 
@@ -474,6 +479,7 @@ public class MainActivity extends Activity {
     }
 
     private void stopScreenCapture() {
+        if (!isAdmin()) return;
         stopService(new Intent(this,BroadcastService.class));
         toast("Screen Capture Stopped");
     }
@@ -481,8 +487,8 @@ public class MainActivity extends Activity {
     // FLOATING PANEL
 
     private void startFloatingPanel() {
-        if (!hasAccess()) {
-            loginScreen();
+        if (!isAdmin()) {
+            toast("শুধু Admin Floating Panel চালু করতে পারবে");
             return;
         }
 
@@ -513,6 +519,7 @@ public class MainActivity extends Activity {
     }
 
     private void stopFloatingPanel() {
+        if (!isAdmin()) return;
         stopService(new Intent(this,FloatingControlService.class));
         toast("Floating Panel বন্ধ হয়েছে");
     }
@@ -520,17 +527,17 @@ public class MainActivity extends Activity {
     // BROADCAST STUDIO
 
     private void broadcastStudio() {
-        if (!hasAccess()) {
-            loginScreen();
+        if (!isAdmin()) {
+            userDashboard();
             return;
         }
 
         startPage("VEXOIC BROADCAST STUDIO");
 
         card("12 TEAM CONTROL",
-            "প্রত্যেক ইউজারের আলাদা Team Data",GOLD);
+            "Official Admin Team Data",GOLD);
 
-        Button copyOverlay = button("COPY OVERLAY URL",GOLD,page);
+        Button copyOverlay = button("COPY OFFICIAL OVERLAY URL",GOLD,page);
         copyOverlay.setOnClickListener(v -> copyOverlayUrl());
 
         Button caster = button("ORGANIZATION & CASTER DESK",RED,page);
@@ -562,10 +569,7 @@ public class MainActivity extends Activity {
         save.setOnClickListener(v -> saveTeams());
 
         Button back = button("BACK",CARD,page);
-        back.setOnClickListener(v -> {
-            if (isAdmin()) adminDashboard();
-            else userDashboard();
-        });
+        back.setOnClickListener(v -> adminDashboard());
 
         myTeams().addListenerForSingleValueEvent(
             new ValueEventListener() {
@@ -706,10 +710,8 @@ public class MainActivity extends Activity {
     }
 
     private void saveSingleTeam(int index,Button saveButton) {
-        if (!hasAccess()) {
-            saveButton.setEnabled(true);
-            saveButton.setText("SAVE TEAM "+(index+1));
-            loginScreen();
+        if (!isAdmin()) {
+            toast("Admin only");
             return;
         }
 
@@ -721,10 +723,12 @@ public class MainActivity extends Activity {
         item.put("kills",t.kills);
         item.put("eliminated",t.eliminated);
 
+        saveButton.setText("SAVING...");
+        saveButton.setEnabled(false);
+
         myTeams().child(String.valueOf(index)).setValue(item)
             .addOnSuccessListener(v ->
-                publicTeams().child(String.valueOf(index))
-                    .setValue(item)
+                publicTeams().child(String.valueOf(index)).setValue(item)
                     .addOnSuccessListener(publicResult -> {
                         saveButton.setEnabled(true);
                         saveButton.setText("SAVED ✓");
@@ -780,8 +784,8 @@ public class MainActivity extends Activity {
     }
 
     private void saveTeams() {
-        if (!hasAccess()) {
-            loginScreen();
+        if (!isAdmin()) {
+            toast("Admin only");
             return;
         }
 
@@ -809,7 +813,7 @@ public class MainActivity extends Activity {
                 status.setText("Private save failed: "+e.getMessage()));
     }
 
-    // OFFICIAL CASTER DESK
+    // CASTER DESK
 
     private void organizationCasterDesk() {
         if (!hasAccess()) {
@@ -889,15 +893,20 @@ public class MainActivity extends Activity {
         live.setGravity(Gravity.CENTER);
         page.addView(live);
 
-        Button edit = button(
-            "EDIT ORGANIZATION & CASTERS",RED,page);
-        edit.setOnClickListener(v -> organizationCasterEdit());
+        if (isAdmin()) {
+            Button edit = button(
+                "EDIT ORGANIZATION & CASTERS",RED,page);
+            edit.setOnClickListener(v -> organizationCasterEdit());
+        }
 
         Button refresh = button("REFRESH DATA",CARD,page);
         refresh.setOnClickListener(v -> organizationCasterDesk());
 
-        Button back = button("BACK TO BROADCAST STUDIO",CARD,page);
-        back.setOnClickListener(v -> broadcastStudio());
+        Button back = button("BACK",CARD,page);
+        back.setOnClickListener(v -> {
+            if (isAdmin()) adminDashboard();
+            else userDashboard();
+        });
 
         organizationRef().addListenerForSingleValueEvent(
             new ValueEventListener() {
@@ -977,8 +986,8 @@ public class MainActivity extends Activity {
     }
 
     private void organizationCasterEdit() {
-        if (!hasAccess()) {
-            loginScreen();
+        if (!isAdmin()) {
+            toast("শুধু Admin Caster Desk পরিবর্তন করতে পারবে");
             return;
         }
 
@@ -986,10 +995,8 @@ public class MainActivity extends Activity {
 
         EditText orgName = input("Organization Name",false);
         EditText orgLogo = input("Organization Logo HTTPS URL",false);
-
         EditText c1Name = input("Caster 1 Name",false);
         EditText c1Photo = input("Caster 1 Photo HTTPS URL",false);
-
         EditText c2Name = input("Caster 2 Name",false);
         EditText c2Photo = input("Caster 2 Photo HTTPS URL",false);
 
@@ -1015,23 +1022,23 @@ public class MainActivity extends Activity {
         Button save = button("SAVE / UPDATE",RED,page);
 
         save.setOnClickListener(v -> {
+            if (!isAdmin()) {
+                toast("Admin only");
+                return;
+            }
+
             Map<String,Object> data = new HashMap<>();
 
             data.put("organizationName",
                 orgName.getText().toString().trim());
-
             data.put("organizationLogo",
                 orgLogo.getText().toString().trim());
-
             data.put("caster1Name",
                 c1Name.getText().toString().trim());
-
             data.put("caster1Photo",
                 c1Photo.getText().toString().trim());
-
             data.put("caster2Name",
                 c2Name.getText().toString().trim());
-
             data.put("caster2Photo",
                 c2Photo.getText().toString().trim());
 
@@ -1039,10 +1046,19 @@ public class MainActivity extends Activity {
             save.setText("SAVING...");
 
             organizationRef().updateChildren(data)
-                .addOnSuccessListener(result -> {
-                    toast("Information Updated!");
-                    organizationCasterDesk();
-                })
+                .addOnSuccessListener(result ->
+                    publicBroadcastRef().child("casterDesk")
+                        .setValue(data)
+                        .addOnSuccessListener(publicResult -> {
+                            toast("Caster Desk Public Overlay-তে প্রকাশ হয়েছে!");
+                            organizationCasterDesk();
+                        })
+                        .addOnFailureListener(error -> {
+                            save.setEnabled(true);
+                            save.setText("RETRY SAVE");
+                            toast("Public Save Failed: "+error.getMessage());
+                        })
+                )
                 .addOnFailureListener(error -> {
                     save.setEnabled(true);
                     save.setText("SAVE / UPDATE");
