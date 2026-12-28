@@ -20,7 +20,6 @@ public class FloatingControlService extends Service {
 
     private static final String DB_URL =
         "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
-
     private static final String CHANNEL = "vexoic_floating";
     private static final int NOTIFICATION_ID = 2001;
 
@@ -30,15 +29,13 @@ public class FloatingControlService extends Service {
     private WindowManager.LayoutParams panelParams;
     private LinearLayout teamContainer;
 
-    private DatabaseReference teamsRef, publicTeamsRef;
+    private DatabaseReference teamsRef, publicTeamsRef, screenModeRef;
     private ValueEventListener teamListener;
 
-    private final ArrayList<Map<String,Object>> teams =
-        new ArrayList<>();
+    private final ArrayList<Map<String,Object>> teams = new ArrayList<>();
 
     private int dp(float n) {
-        return (int)(n * getResources()
-            .getDisplayMetrics().density + .5f);
+        return (int)(n * getResources().getDisplayMetrics().density + .5f);
     }
 
     private GradientDrawable bg(int color,int stroke) {
@@ -65,8 +62,7 @@ public class FloatingControlService extends Service {
         b.setTextSize(11);
         b.setAllCaps(false);
         b.setTypeface(null,Typeface.BOLD);
-        b.setTextColor(color == 0xffffc52b
-            ? Color.BLACK : Color.WHITE);
+        b.setTextColor(color == 0xffffc52b ? Color.BLACK : Color.WHITE);
         b.setBackground(bg(color,0xffd71935));
         return b;
     }
@@ -87,7 +83,6 @@ public class FloatingControlService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-
         createNotificationChannel();
 
         Notification notification = new Notification.Builder(this,CHANNEL)
@@ -99,11 +94,8 @@ public class FloatingControlService extends Service {
             .build();
 
         if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            );
+            startForeground(NOTIFICATION_ID,notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else {
             startForeground(NOTIFICATION_ID,notification);
         }
@@ -114,20 +106,21 @@ public class FloatingControlService extends Service {
             return;
         }
 
-        String uid = FirebaseAuth.getInstance()
-            .getCurrentUser().getUid();
+        String uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
         DatabaseReference root =
             FirebaseDatabase.getInstance(DB_URL).getReference();
 
-        teamsRef = root.child("users")
-            .child(uid).child("broadcast").child("teams");
+        teamsRef = root.child("users").child(uid)
+            .child("broadcast").child("teams");
 
-        publicTeamsRef = root.child("publicBroadcast")
-            .child(uid).child("teams");
+        DatabaseReference publicRef =
+            root.child("publicBroadcast").child(uid);
+
+        publicTeamsRef = publicRef.child("teams");
+        screenModeRef = publicRef.child("screenMode");
 
         wm = (WindowManager)getSystemService(WINDOW_SERVICE);
-
         createPanel();
         loadTeams();
     }
@@ -135,19 +128,14 @@ public class FloatingControlService extends Service {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
-                CHANNEL,
-                "VEXOIC Floating Panel",
-                NotificationManager.IMPORTANCE_LOW
-            );
-
+                CHANNEL,"VEXOIC Floating Panel",
+                NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("VEXOIC controller service");
             channel.setShowBadge(false);
 
             NotificationManager manager =
                 getSystemService(NotificationManager.class);
-
-            if (manager != null)
-                manager.createNotificationChannel(channel);
+            if (manager != null) manager.createNotificationChannel(channel);
         }
     }
 
@@ -174,48 +162,40 @@ public class FloatingControlService extends Service {
 
         Button close = button("X",0xffd71935);
         header.addView(close,new LinearLayout.LayoutParams(dp(35),dp(35)));
-
         panel.addView(header);
 
         statusText = text("Loading teams...",10,0xffffc52b);
         panel.addView(statusText);
 
-        // NEW: CASTER DESK BUTTON
         Button casterDesk = button("CASTER DESK",0xffd71935);
-        panel.addView(casterDesk,
-            new LinearLayout.LayoutParams(-1,dp(40)));
+        panel.addView(casterDesk,new LinearLayout.LayoutParams(-1,dp(40)));
+        casterDesk.setOnClickListener(v -> setLiveScreenMode("CASTER"));
 
-        casterDesk.setOnClickListener(v -> openCasterDesk());
-
-        // NEW: BACK TO MATCH BUTTON
         Button backMatch = button("BACK TO MATCH",0xffffc52b);
-        panel.addView(backMatch,
-            new LinearLayout.LayoutParams(-1,dp(40)));
-
-        backMatch.setOnClickListener(v -> openFreeFire());
+        panel.addView(backMatch,new LinearLayout.LayoutParams(-1,dp(40)));
+        backMatch.setOnClickListener(v -> {
+            setLiveScreenMode("MATCH");
+            openFreeFire();
+        });
 
         ScrollView scroll = new ScrollView(this);
         teamContainer = new LinearLayout(this);
         teamContainer.setOrientation(1);
         scroll.addView(teamContainer);
-
         panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
         overlay = panel;
 
         int sw = getResources().getDisplayMetrics().widthPixels;
         int sh = getResources().getDisplayMetrics().heightPixels;
-
         int w = Math.min(sw-dp(32),dp(300));
         int h = Math.min((int)(sh*.60f),dp(520));
 
         panelParams = new WindowManager.LayoutParams(
-            w,h,
-            overlayType(),
+            w,h,overlayType(),
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
-        );
+            PixelFormat.TRANSLUCENT);
 
         panelParams.gravity = Gravity.TOP | Gravity.RIGHT;
         panelParams.x = dp(8);
@@ -245,12 +225,9 @@ public class FloatingControlService extends Service {
                     touchY = event.getRawY();
                     return true;
                 }
-
                 if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                    panelParams.x = startX +
-                        (int)(touchX-event.getRawX());
-                    panelParams.y = startY +
-                        (int)(event.getRawY()-touchY);
+                    panelParams.x = startX + (int)(touchX-event.getRawX());
+                    panelParams.y = startY + (int)(event.getRawY()-touchY);
                     wm.updateViewLayout(overlay,panelParams);
                     return true;
                 }
@@ -259,47 +236,50 @@ public class FloatingControlService extends Service {
         });
     }
 
-    // Opens Organization & Caster Desk
-    private void openCasterDesk() {
-        try {
-            Intent intent = new Intent(this,MainActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK |
-                Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            intent.putExtra("open_caster_desk",true);
-            startActivity(intent);
-        } catch (Exception e) {
-            Toast.makeText(this,
-                "Caster Desk খুলতে সমস্যা হয়েছে",
-                Toast.LENGTH_SHORT).show();
+    // Switch the scene shown by the broadcast overlay.
+    private void setLiveScreenMode(String mode) {
+        if (screenModeRef == null) {
+            Toast.makeText(this,"Firebase not ready",Toast.LENGTH_SHORT).show();
+            return;
         }
+
+        screenModeRef.setValue(mode)
+            .addOnSuccessListener(unused -> {
+                String message = mode.equals("CASTER")
+                    ? "CASTER DESK LIVE"
+                    : "BACK TO MATCH LIVE";
+                Toast.makeText(this,message,Toast.LENGTH_SHORT).show();
+                if (statusText != null) statusText.setText(message);
+            })
+            .addOnFailureListener(error -> {
+                Toast.makeText(this,
+                    "Scene change failed: "+error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+                if (statusText != null) statusText.setText("SCENE CHANGE FAILED");
+            });
     }
 
-    // Opens Free Fire
     private void openFreeFire() {
         try {
             Intent launch = getPackageManager()
                 .getLaunchIntentForPackage("com.dts.freefireth");
 
             if (launch == null) {
-                Toast.makeText(this,
-                    "Free Fire ইনস্টল পাওয়া যায়নি",
+                Toast.makeText(this,"Free Fire ইনস্টল পাওয়া যায়নি",
                     Toast.LENGTH_SHORT).show();
                 return;
             }
 
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(launch);
-
         } catch (Exception e) {
-            Toast.makeText(this,
-                "Free Fire চালু হয়নি",
+            Toast.makeText(this,"Free Fire চালু হয়নি",
                 Toast.LENGTH_SHORT).show();
         }
     }
 
     private void collapsePanel() {
         if (overlay == null || collapsedView != null) return;
-
         try {
             wm.removeView(overlay);
 
@@ -311,14 +291,11 @@ public class FloatingControlService extends Service {
             collapsedView.setGravity(Gravity.CENTER);
             collapsedView.setBackground(bg(0xffd71935,0xffffc52b));
 
-            WindowManager.LayoutParams p =
-                new WindowManager.LayoutParams(
-                    dp(48),dp(48),
-                    overlayType(),
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                    PixelFormat.TRANSLUCENT
-                );
+            WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                dp(48),dp(48),overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
 
             p.gravity = Gravity.TOP | Gravity.RIGHT;
             p.x = dp(8);
@@ -326,7 +303,6 @@ public class FloatingControlService extends Service {
 
             wm.addView(collapsedView,p);
             collapsedView.setOnClickListener(v -> expandPanel());
-
         } catch (Exception e) {
             Toast.makeText(this,"Minimize failed",Toast.LENGTH_SHORT).show();
         }
@@ -334,7 +310,6 @@ public class FloatingControlService extends Service {
 
     private void expandPanel() {
         if (collapsedView == null || overlay == null) return;
-
         try {
             wm.removeView(collapsedView);
             collapsedView = null;
@@ -352,7 +327,6 @@ public class FloatingControlService extends Service {
 
                 for (int i=0;i<12;i++) {
                     DataSnapshot s = snapshot.child(String.valueOf(i));
-
                     Map<String,Object> t = new HashMap<>();
 
                     String name = s.child("name").getValue(String.class);
@@ -365,7 +339,6 @@ public class FloatingControlService extends Service {
                     t.put("logo",logo == null ? "" : logo);
                     t.put("kills",kills == null ? 0 : kills.intValue());
                     t.put("eliminated",eliminated != null && eliminated);
-
                     teams.add(t);
                 }
 
@@ -401,12 +374,10 @@ public class FloatingControlService extends Service {
 
             card.addView(text("TEAM "+(i+1),12,0xffffc52b));
 
-            EditText name = input(
-                "Team Name",String.valueOf(team.get("name")));
+            EditText name = input("Team Name",String.valueOf(team.get("name")));
             card.addView(name,new LinearLayout.LayoutParams(-1,dp(39)));
 
-            EditText logo = input(
-                "Team Logo URL",String.valueOf(team.get("logo")));
+            EditText logo = input("Team Logo URL",String.valueOf(team.get("logo")));
             card.addView(logo,new LinearLayout.LayoutParams(-1,dp(39)));
 
             TextView killsText = text(
@@ -421,9 +392,7 @@ public class FloatingControlService extends Service {
             Button plus = button("+ KILL",0xffffc52b);
             Button eliminated = button(
                 Boolean.TRUE.equals(team.get("eliminated"))
-                    ? "REACTIVATE" : "ELIMINATED",
-                0xffd71935
-            );
+                    ? "REACTIVATE" : "ELIMINATED",0xffd71935);
 
             actions.addView(minus,new LinearLayout.LayoutParams(0,dp(38),1));
             actions.addView(plus,new LinearLayout.LayoutParams(0,dp(38),1));
@@ -437,9 +406,7 @@ public class FloatingControlService extends Service {
             });
 
             plus.setOnClickListener(v -> {
-                if (Boolean.TRUE.equals(
-                    teams.get(index).get("eliminated"))) return;
-
+                if (Boolean.TRUE.equals(teams.get(index).get("eliminated"))) return;
                 int k = ((Number)teams.get(index).get("kills")).intValue()+1;
                 teams.get(index).put("kills",k);
                 killsText.setText("KILLS: "+k);
@@ -448,22 +415,17 @@ public class FloatingControlService extends Service {
             eliminated.setOnClickListener(v -> {
                 boolean old = Boolean.TRUE.equals(
                     teams.get(index).get("eliminated"));
-
                 teams.get(index).put("eliminated",!old);
                 eliminated.setText(old ? "ELIMINATED" : "REACTIVATE");
             });
 
             Button save = button("SAVE TEAM "+(i+1),0xffffc52b);
             card.addView(save,new LinearLayout.LayoutParams(-1,dp(38)));
-
-            save.setOnClickListener(v ->
-                saveTeam(index,name,logo,save));
+            save.setOnClickListener(v -> saveTeam(index,name,logo,save));
         }
     }
 
-    private void saveTeam(
-        int index,EditText name,EditText logo,Button save) {
-
+    private void saveTeam(int index,EditText name,EditText logo,Button save) {
         Map<String,Object> team = teams.get(index);
 
         team.put("name",name.getText().toString().trim());
