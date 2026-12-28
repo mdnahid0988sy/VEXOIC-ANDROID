@@ -89,9 +89,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (updateManager != null) {
-            updateManager.unregister();
-        }
+        if (updateManager != null) updateManager.unregister();
         super.onDestroy();
     }
 
@@ -205,7 +203,6 @@ public class MainActivity extends Activity {
         return auth.getCurrentUser() != null;
     }
 
-    // Always use the official Admin data.
     private DatabaseReference organizationRef() {
         return db.child("organizations").child(ADMIN_UID);
     }
@@ -222,6 +219,10 @@ public class MainActivity extends Activity {
 
     private DatabaseReference publicBroadcastRef() {
         return db.child("publicBroadcast").child(ADMIN_UID);
+    }
+
+    private DatabaseReference matchInfoRef() {
+        return publicBroadcastRef().child("matchInfo");
     }
 
     private String readText(DataSnapshot snap,String key) {
@@ -265,9 +266,7 @@ public class MainActivity extends Activity {
     private void addInstallButton() {
         Button b = button("DOWNLOAD UPDATE APK",GOLD,page);
         b.setOnClickListener(v -> {
-            if (updateManager != null) {
-                updateManager.downloadApk();
-            }
+            if (updateManager != null) updateManager.downloadApk();
         });
     }
 
@@ -287,14 +286,9 @@ public class MainActivity extends Activity {
                 pass.getText().toString()
             ).addOnCompleteListener(task -> {
                 if (task.isSuccessful()) {
-                    if (isAdmin()) {
-                        adminDashboard();
-                    } else {
-                        userDashboard();
-                    }
-                } else {
-                    toast("Login failed");
-                }
+                    if (isAdmin()) adminDashboard();
+                    else userDashboard();
+                } else toast("Login failed");
             })
         );
 
@@ -317,9 +311,7 @@ public class MainActivity extends Activity {
                                 .child("email").setValue(u.getEmail());
                             userDashboard();
                         }
-                    } else {
-                        toast("Account তৈরি হয়নি");
-                    }
+                    } else toast("Account তৈরি হয়নি");
                 });
         });
 
@@ -546,6 +538,10 @@ public class MainActivity extends Activity {
         status = label("Loading teams...",13,WHITE);
         page.addView(status);
 
+        // MATCH SETTINGS
+
+        addMatchControls();
+
         Button game = button("OPEN FREE FIRE",GOLD,page);
         game.setOnClickListener(v -> openGame());
 
@@ -571,6 +567,101 @@ public class MainActivity extends Activity {
         Button back = button("BACK",CARD,page);
         back.setOnClickListener(v -> adminDashboard());
 
+        loadTeams();
+    }
+
+    // MATCH GAME AND MAP
+
+    private void addMatchControls() {
+        if (!isAdmin()) return;
+
+        card("MATCH SETTINGS","Select current game and map",GOLD);
+
+        page.addView(label("SELECT GAME",13,GOLD));
+
+        ArrayList<String> games = new ArrayList<>();
+        for (int i=1;i<=6;i++) games.add("Game "+i);
+
+        Spinner gameSpinner = new Spinner(this);
+        ArrayAdapter<String> gameAdapter = new ArrayAdapter<>(
+            this,android.R.layout.simple_spinner_item,games);
+        gameAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item);
+        gameSpinner.setAdapter(gameAdapter);
+        page.addView(gameSpinner);
+
+        page.addView(label("SELECT MAP",13,GOLD));
+
+        ArrayList<String> maps = new ArrayList<>(Arrays.asList(
+            "Bermuda","Purgatory","Kalahari","Nexterra","Solara"
+        ));
+
+        Spinner mapSpinner = new Spinner(this);
+        ArrayAdapter<String> mapAdapter = new ArrayAdapter<>(
+            this,android.R.layout.simple_spinner_item,maps);
+        mapAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item);
+        mapSpinner.setAdapter(mapAdapter);
+        page.addView(mapSpinner);
+
+        Button saveMatch = button("SAVE GAME & MAP",GOLD,page);
+
+        matchInfoRef().addListenerForSingleValueEvent(
+            new ValueEventListener() {
+                @Override
+                public void onDataChange(DataSnapshot snap) {
+                    String game = snap.child("game").getValue(String.class);
+                    String map = snap.child("map").getValue(String.class);
+
+                    if (game != null) {
+                        int p = games.indexOf(game);
+                        if (p >= 0) gameSpinner.setSelection(p);
+                    }
+
+                    if (map != null) {
+                        int p = maps.indexOf(map);
+                        if (p >= 0) mapSpinner.setSelection(p);
+                    }
+                }
+
+                @Override
+                public void onCancelled(DatabaseError error) {
+                    toast("Match Info Load Failed");
+                }
+            }
+        );
+
+        saveMatch.setOnClickListener(v -> {
+            Map<String,Object> data = new HashMap<>();
+            data.put("game",gameSpinner.getSelectedItem().toString());
+            data.put("map",mapSpinner.getSelectedItem().toString());
+
+            saveMatch.setEnabled(false);
+            saveMatch.setText("SAVING...");
+
+            matchInfoRef().updateChildren(data)
+                .addOnSuccessListener(unused -> {
+                    saveMatch.setEnabled(true);
+                    saveMatch.setText("SAVED ✓");
+                    toast("Game ও Map আপডেট হয়েছে");
+                })
+                .addOnFailureListener(error -> {
+                    saveMatch.setEnabled(true);
+                    saveMatch.setText("SAVE FAILED - RETRY");
+                    toast(error.getMessage());
+                });
+        });
+
+        Button reset = button("END MATCH / RESET",RED,page);
+        reset.setOnClickListener(v -> confirmReset(false));
+
+        Button clear = button("END TOURNAMENT / CLEAR ALL",CARD,page);
+        clear.setOnClickListener(v -> confirmReset(true));
+    }
+
+    // LOAD TEAMS
+
+    private void loadTeams() {
         myTeams().addListenerForSingleValueEvent(
             new ValueEventListener() {
                 @Override
@@ -596,13 +687,14 @@ public class MainActivity extends Activity {
                         teams.add(t);
                     }
 
-                    status.setText("১২টি টিম প্রস্তুত");
+                    if (status != null) status.setText("১২টি টিম প্রস্তুত");
                     renderTeams();
                 }
 
                 @Override
                 public void onCancelled(DatabaseError e) {
-                    status.setText("Database Error: "+e.getMessage());
+                    if (status != null)
+                        status.setText("Database Error: "+e.getMessage());
                 }
             }
         );
@@ -611,6 +703,8 @@ public class MainActivity extends Activity {
     // TEAM LIST
 
     private void renderTeams() {
+        if (teamList == null) return;
+
         teamList.removeAllViews();
 
         for (int i=0;i<teams.size();i++) {
@@ -709,6 +803,8 @@ public class MainActivity extends Activity {
         }
     }
 
+    // SAVE TEAM
+
     private void saveSingleTeam(int index,Button saveButton) {
         if (!isAdmin()) {
             toast("Admin only");
@@ -753,9 +849,126 @@ public class MainActivity extends Activity {
 
     private void updateCount(TextView view,int index) {
         Team t = teams.get(index);
+
         view.setText("KILLS: "+t.kills+
             (t.eliminated ? " • ELIMINATED" : ""));
+
+        view.setTextColor(t.eliminated ? RED : GOLD);
+
+        if (!isAdmin()) return;
+
+        Map<String,Object> data = new HashMap<>();
+        data.put("kills",t.kills);
+        data.put("eliminated",t.eliminated);
+
+        String path = String.valueOf(index);
+
+        myTeams().child(path).updateChildren(data)
+            .addOnFailureListener(e ->
+                toast("Private Update Failed: "+e.getMessage()));
+
+        publicTeams().child(path).updateChildren(data)
+            .addOnFailureListener(e ->
+                toast("Public Update Failed: "+e.getMessage()));
     }
+
+    // RESET MATCH / TOURNAMENT
+
+    private void confirmReset(boolean clearTournament) {
+        if (!isAdmin()) {
+            toast("Admin only");
+            return;
+        }
+
+        String title = clearTournament
+            ? "END TOURNAMENT?"
+            : "END MATCH / RESET?";
+
+        String message = clearTournament
+            ? "সব ১২টি টিমের নাম, Logo, Kill ও Elimination মুছে যাবে।"
+            : "সব টিমের Kill শূন্য হবে এবং Elimination বন্ধ হবে। নাম ও Logo থাকবে।";
+
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("CANCEL",null)
+            .setPositiveButton("CONFIRM",(dialog,which) ->
+                performReset(clearTournament))
+            .show();
+    }
+
+    private void performReset(boolean clearTournament) {
+        if (!isAdmin()) return;
+
+        Map<String,Object> updates = new HashMap<>();
+
+        for (int i=0;i<12;i++) {
+            String index = String.valueOf(i);
+
+            String privatePath =
+                "users/"+ADMIN_UID+"/broadcast/teams/"+index+"/";
+
+            String publicPath =
+                "publicBroadcast/"+ADMIN_UID+"/teams/"+index+"/";
+
+            updates.put(privatePath+"kills",0);
+            updates.put(privatePath+"eliminated",false);
+
+            updates.put(publicPath+"kills",0);
+            updates.put(publicPath+"eliminated",false);
+
+            if (clearTournament) {
+                updates.put(privatePath+"name","");
+                updates.put(privatePath+"logo","");
+                updates.put(publicPath+"name","");
+                updates.put(publicPath+"logo","");
+            }
+        }
+
+        if (clearTournament) {
+            updates.put(
+                "publicBroadcast/"+ADMIN_UID+"/matchInfo/game",
+                "Game 1"
+            );
+            updates.put(
+                "publicBroadcast/"+ADMIN_UID+"/matchInfo/map",
+                "Bermuda"
+            );
+        }
+
+        if (status != null) status.setText("RESETTING...");
+
+        db.updateChildren(updates)
+            .addOnSuccessListener(unused -> {
+                for (Team t : teams) {
+                    t.kills = 0;
+                    t.eliminated = false;
+
+                    if (clearTournament) {
+                        t.name = "";
+                        t.logo = "";
+                    }
+                }
+
+                if (status != null) {
+                    status.setText(clearTournament
+                        ? "TOURNAMENT CLEARED"
+                        : "MATCH RESET SUCCESSFUL");
+                }
+
+                if (teamList != null) renderTeams();
+
+                toast(clearTournament
+                    ? "Tournament cleared successfully"
+                    : "Match reset successfully");
+            })
+            .addOnFailureListener(error -> {
+                if (status != null) status.setText("RESET FAILED");
+                toast("Reset failed: "+error.getMessage());
+            });
+    }
+
+    // ELIMINATION POPUP
 
     private void showElimination(String team) {
         TextView view = new TextView(this);
@@ -771,6 +984,7 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setView(view).create();
 
         dialog.show();
+
         view.setScaleX(.3f);
         view.setScaleY(.3f);
         view.setAlpha(0f);
@@ -782,6 +996,8 @@ public class MainActivity extends Activity {
             if (dialog.isShowing()) dialog.dismiss();
         },5000);
     }
+
+    // SAVE ALL TEAMS
 
     private void saveTeams() {
         if (!isAdmin()) {
@@ -984,6 +1200,8 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
         }).start();
     }
+
+    // EDIT ORGANIZATION
 
     private void organizationCasterEdit() {
         if (!isAdmin()) {
