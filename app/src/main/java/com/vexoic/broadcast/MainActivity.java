@@ -4,6 +4,7 @@ package com.vexoic.broadcast;
 import android.app.*;
 import android.os.*;
 import android.content.*;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -17,14 +18,28 @@ import android.text.*;
 import com.google.firebase.auth.*;
 import com.google.firebase.database.*;
 
+import org.json.JSONObject;
+
 import java.util.*;
+import java.net.*;
+import java.io.*;
 
 public class MainActivity extends Activity {
 
     private static final String ADMIN_UID = "m3fZtpCcXibxOwCQK7sgXURSvFz2";
-    private static final String DB_URL = "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
-    private static final String APK_URL = "https://github.com/mdnahid0988sy/VEXOIC-ANDROID/releases/latest/download/app-debug.apk";
-    private static final String OVERLAY_BASE = "https://mdnahid0988sy.github.io/VEXOIC-ANDROID/overlay.html?uid=";
+
+    private static final String DB_URL =
+        "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
+    private static final String APK_URL =
+        "https://github.com/mdnahid0988sy/VEXOIC-ANDROID/releases/latest/download/app-debug.apk";
+
+    private static final String UPDATE_URL =
+        "https://raw.githubusercontent.com/mdnahid0988sy/VEXOIC-ANDROID/main/update.json";
+
+    private static final String OVERLAY_BASE =
+        "https://mdnahid0988sy.github.io/VEXOIC-ANDROID/overlay.html?uid=";
+
     private static final int SCREEN_CAPTURE_REQUEST = 7001;
 
     private final int BG = Color.rgb(7,7,11);
@@ -58,6 +73,8 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
+        checkForUpdates();
+
         if (auth.getCurrentUser() == null) {
             loginScreen();
         } else if (isAdmin()) {
@@ -65,6 +82,78 @@ public class MainActivity extends Activity {
         } else {
             userDashboard();
         }
+    }
+
+    // UPDATE CHECKER
+    private void checkForUpdates() {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+
+            try {
+                URL url = new URL(UPDATE_URL);
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setUseCaches(false);
+
+                if (connection.getResponseCode() != 200) return;
+
+                StringBuilder body = new StringBuilder();
+
+                try (InputStream input = connection.getInputStream();
+                     BufferedReader reader = new BufferedReader(
+                         new InputStreamReader(input, "UTF-8"))) {
+
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        body.append(line);
+                    }
+                }
+
+                JSONObject data = new JSONObject(body.toString());
+
+                long latestCode = data.optLong("versionCode", 0);
+                String latestName = data.optString("versionName", "");
+                String apkUrl = data.optString("apkUrl", "");
+                String notes = data.optString(
+                    "releaseNotes", "নতুন আপডেট পাওয়া গেছে।");
+
+                PackageInfo info = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0);
+
+                long installedCode;
+
+                if (Build.VERSION.SDK_INT >= 28) {
+                    installedCode = info.getLongVersionCode();
+                } else {
+                    installedCode = info.versionCode;
+                }
+
+                if (latestCode <= installedCode || apkUrl.trim().isEmpty()) {
+                    return;
+                }
+
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+
+                    new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("VEXOIC UPDATE • " + latestName)
+                        .setMessage(
+                            "নতুন আপডেট পাওয়া গেছে!\n\nWhat's New:\n" + notes)
+                        .setPositiveButton("DOWNLOAD UPDATE", (dialog, which) -> {
+                            openLink(apkUrl);
+                        })
+                        .setNegativeButton("LATER", null)
+                        .show();
+                });
+
+            } catch (Exception ignored) {
+                // Update server unavailable: app will continue normally.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
     }
 
     private int dp(int n) {
