@@ -4,14 +4,15 @@ package com.vexoic.broadcast;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
-import android.os.Handler;
-import android.os.Looper;
+import android.provider.Settings;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -29,11 +30,35 @@ public class UpdateManager {
     private static final String UPDATE_URL =
         "https://raw.githubusercontent.com/mdnahid0988sy/VEXOIC-ANDROID/main/update.json";
 
+    private static final String PREFS = "vexoic_update";
+    private static final String DOWNLOAD_ID = "download_id";
+
     private String apkUrl = "";
-    private long downloadId = -1;
+
+    private final BroadcastReceiver receiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            long id = intent.getLongExtra(
+                DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+
+            if (id == getSavedDownloadId()) {
+                checkDownload(id);
+            }
+        }
+    };
 
     public UpdateManager(Activity activity) {
         this.activity = activity;
+
+        IntentFilter filter =
+            new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            activity.registerReceiver(
+                receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            activity.registerReceiver(receiver, filter);
+        }
     }
 
     public void checkUpdate() {
@@ -46,6 +71,7 @@ public class UpdateManager {
 
                 connection.setConnectTimeout(10000);
                 connection.setReadTimeout(10000);
+                connection.setUseCaches(false);
 
                 if (connection.getResponseCode() != 200) return;
 
@@ -64,7 +90,7 @@ public class UpdateManager {
                 JSONObject data = new JSONObject(json.toString());
 
                 long latestCode = data.optLong("versionCode", 0);
-                String latestName = data.optString("versionName", "");
+                String version = data.optString("versionName", "");
                 apkUrl = data.optString("apkUrl", "");
                 String notes = data.optString("releaseNotes", "");
 
@@ -72,17 +98,13 @@ public class UpdateManager {
                     activity.getPackageManager().getPackageInfo(
                         activity.getPackageName(), 0);
 
-                long installedCode;
-
-                if (Build.VERSION.SDK_INT >= 28) {
-                    installedCode = info.getLongVersionCode();
-                } else {
-                    installedCode = info.versionCode;
-                }
+                long installedCode = Build.VERSION.SDK_INT >= 28
+                    ? info.getLongVersionCode()
+                    : info.versionCode;
 
                 if (latestCode > installedCode && !apkUrl.isEmpty()) {
-                    new Handler(Looper.getMainLooper()).post(() ->
-                        showUpdateDialog(latestName, notes));
+                    activity.runOnUiThread(() ->
+                        showUpdateDialog(version, notes));
                 }
 
             } catch (Exception ignored) {
@@ -98,16 +120,15 @@ public class UpdateManager {
         new AlertDialog.Builder(activity)
             .setTitle("VEXOIC UPDATE • " + version)
             .setMessage("নতুন আপডেট পাওয়া গেছে!\n\n" + notes)
-            .setPositiveButton("DOWNLOAD", (dialog, which) ->
-                downloadApk())
+            .setPositiveButton("DOWNLOAD", (d, w) -> downloadApk())
             .setNegativeButton("LATER", null)
             .show();
     }
 
     public void downloadApk() {
         if (apkUrl == null || apkUrl.isEmpty()) {
-            Toast.makeText(activity,
-                "APK লিংক পাওয়া যায়নি", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, "APK লিংক পাওয়া যায়নি",
+                Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -129,23 +150,79 @@ public class UpdateManager {
                 Environment.DIRECTORY_DOWNLOADS,
                 "vexoic-update.apk");
 
-            downloadId = manager.enqueue(request);
+            long id = manager.enqueue(request);
 
-            Toast.makeText(activity,
-                "ডাউনলোড শুরু হয়েছে। Notification দেখো।",
+            activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putLong(DOWNLOAD_ID, id).apply();
+
+            Toast.makeText(activity, "APK ডাউনলোড শুরু হয়েছে",
                 Toast.LENGTH_LONG).show();
 
         } catch (Exception e) {
-            Toast.makeText(activity,
-                "Download শুরু হয়নি: " + e.getMessage(),
+            Toast.makeText(activity, "ডাউনলোড শুরু হয়নি",
                 Toast.LENGTH_LONG).show();
         }
     }
 
+    private long getSavedDownloadId() {
+        return activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(DOWNLOAD_ID, -1);
+    }
+
+    private void checkDownload(long id) {
+        DownloadManager manager =
+            (DownloadManager) activity.getSystemService(
+                Context.DOWNLOAD_SERVICE);
+
+        DownloadManager.Query query =
+            new DownloadManager.Query().setFilterById(id);
+
+        try (android.database.Cursor cursor = manager.query(query)) {
+            if (cursor == null || !cursor.moveToFirst()) return;
+
+            int status = cursor.getInt(
+                cursor.getColumnIndexOrThrow(
+                    DownloadManager.COLUMN_STATUS));
+
+            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                new AlertDialog.Builder(activity)
+                    .setTitle("VEXOIC Download Complete")
+                    .setMessage("APK ডাউনলোড সম্পন্ন হয়েছে। এখন ইনস্টল করবে?")
+                    .setPositiveButton("INSTALL", (d, w) ->
+                        installDownloadedApk())
+                    .setNegativeButton("LATER", null)
+                    .show();
+
+            } else if (status == DownloadManager.STATUS_FAILED) {
+                Toast.makeText(activity,
+                    "ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করো।",
+                    Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public void installDownloadedApk() {
-        if (downloadId == -1) {
+        long id = getSavedDownloadId();
+
+        if (id == -1) {
+            Toast.makeText(activity, "আগে APK ডাউনলোড করো",
+                Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (Build.VERSION.SDK_INT >= 26 &&
+            !activity.getPackageManager().canRequestPackageInstalls()) {
+
+            Intent settingsIntent = new Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + activity.getPackageName()));
+
+            activity.startActivity(settingsIntent);
+
             Toast.makeText(activity,
-                "আগে APK ডাউনলোড করো", Toast.LENGTH_LONG).show();
+                "VEXOIC-এর জন্য Allow from this source চালু করো",
+                Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -153,25 +230,25 @@ public class UpdateManager {
             (DownloadManager) activity.getSystemService(
                 Context.DOWNLOAD_SERVICE);
 
-        Uri apkUri = manager.getUriForDownloadedFile(downloadId);
+        Uri apkUri = manager.getUriForDownloadedFile(id);
 
         if (apkUri == null) {
-            Toast.makeText(activity,
-                "ডাউনলোড এখনো শেষ হয়নি", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, "ডাউনলোড এখনো সম্পন্ন হয়নি",
+                Toast.LENGTH_LONG).show();
             return;
         }
 
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setDataAndType(
+        Intent installIntent = new Intent(Intent.ACTION_VIEW);
+        installIntent.setDataAndType(
             apkUri, "application/vnd.android.package-archive");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
         try {
-            activity.startActivity(intent);
+            activity.startActivity(installIntent);
         } catch (Exception e) {
-            Toast.makeText(activity,
-                "Installer চালু হয়নি", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, "Installer চালু করা যায়নি",
+                Toast.LENGTH_LONG).show();
         }
     }
 }
