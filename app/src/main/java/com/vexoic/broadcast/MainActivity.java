@@ -1,3 +1,4 @@
+
 package com.vexoic.broadcast;
 
 import android.app.*;
@@ -38,10 +39,6 @@ public class MainActivity extends Activity {
     private LinearLayout page, teamList;
     private TextView status;
 
-    private boolean accessActive = false;
-    private String accessPlan = "none";
-    private long expiresAt = 0;
-
     private final ArrayList<Team> teams = new ArrayList<>();
 
     static class Team {
@@ -64,11 +61,9 @@ public class MainActivity extends Activity {
         if (auth.getCurrentUser() == null) {
             loginScreen();
         } else if (isAdmin()) {
-            accessActive = true;
-            accessPlan = "admin";
             adminDashboard();
         } else {
-            checkAccess(() -> userDashboard());
+            userDashboard();
         }
     }
 
@@ -237,75 +232,9 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> openLink(APK_URL));
     }
 
-    // TRIAL AND PREMIUM ACCESS
-    private void checkAccess(Runnable success) {
-        if (isAdmin()) {
-            accessActive = true;
-            accessPlan = "admin";
-            expiresAt = Long.MAX_VALUE;
-            success.run();
-            return;
-        }
-
-        FirebaseUser user = auth.getCurrentUser();
-        if (user == null) {
-            accessActive = false;
-            loginScreen();
-            return;
-        }
-
-        DatabaseReference ref = db.child("subscriptions").child(user.getUid());
-
-        ref.get().addOnSuccessListener(snapshot -> {
-            if (!snapshot.exists()) {
-                long now = System.currentTimeMillis();
-
-                Map<String,Object> trial = new HashMap<>();
-                trial.put("plan","trial");
-                trial.put("status","active");
-                trial.put("startedAt",now);
-                trial.put("expiresAt",now + 172800000L);
-
-                ref.setValue(trial)
-                    .addOnSuccessListener(v -> checkAccess(success))
-                    .addOnFailureListener(e -> {
-                        accessActive = false;
-                        toast("Trial তৈরি হয়নি: " + e.getMessage());
-                        premiumPage();
-                    });
-                return;
-            }
-
-            String state = snapshot.child("status").getValue(String.class);
-            String plan = snapshot.child("plan").getValue(String.class);
-            Long expiry = snapshot.child("expiresAt").getValue(Long.class);
-
-            expiresAt = expiry == null ? 0 : expiry;
-            accessPlan = plan == null ? "none" : plan;
-
-            accessActive = "active".equals(state)
-                && expiresAt > System.currentTimeMillis();
-
-            success.run();
-
-        }).addOnFailureListener(e -> {
-            accessActive = false;
-            toast("Access check failed: " + e.getMessage());
-            premiumPage();
-        });
-    }
-
+    // FREE ACCESS FOR ALL SIGNED-IN USERS
     private boolean hasAccess() {
-        if (isAdmin()) return true;
-        return accessActive && expiresAt > System.currentTimeMillis();
-    }
-
-    private String expiryText() {
-        if (expiresAt <= 0) return "সময় পাওয়া যায়নি";
-
-        return new java.text.SimpleDateFormat(
-            "dd MMM yyyy, hh:mm a",Locale.getDefault()
-        ).format(new Date(expiresAt));
+        return auth.getCurrentUser() != null;
     }
 
     // LOGIN
@@ -328,7 +257,7 @@ public class MainActivity extends Activity {
                         auth.signOut();
                         toast("Admin Login ব্যবহার করো");
                     } else {
-                        checkAccess(() -> userDashboard());
+                        userDashboard();
                     }
                 } else {
                     toast("Login failed");
@@ -353,11 +282,9 @@ public class MainActivity extends Activity {
                         FirebaseUser u = auth.getCurrentUser();
 
                         if (u != null) {
-                            checkAccess(() -> {
-                                db.child("users").child(u.getUid())
-                                    .child("email").setValue(u.getEmail())
-                                    .addOnCompleteListener(saveTask -> userDashboard());
-                            });
+                            db.child("users").child(u.getUid())
+                                .child("email").setValue(u.getEmail())
+                                .addOnCompleteListener(saveTask -> userDashboard());
                         }
                     } else {
                         toast("Account তৈরি হয়নি: " + task.getException());
@@ -397,33 +324,10 @@ public class MainActivity extends Activity {
         addInstallButton();
 
         card("WELCOME BACK",u.getEmail(),RED);
-
-        String plan = accessPlan.toUpperCase(Locale.ROOT);
-
-        card("YOUR ACCESS",
-            hasAccess()
-                ? plan+" • Expires: "+expiryText()
-                : "Trial/Premium শেষ হয়েছে। Premium প্রয়োজন।",
-            hasAccess() ? GOLD : RED);
+        card("YOUR ACCESS","FREE • UNLIMITED ACCESS",GOLD);
 
         Button studio = button("OPEN BROADCAST STUDIO",RED,page);
-
-        studio.setOnClickListener(v ->
-            checkAccess(() -> {
-                if (hasAccess()) broadcastStudio();
-                else {
-                    toast("Premium প্রয়োজন");
-                    premiumPage();
-                }
-            })
-        );
-
-        Button premium = button("PREMIUM INFORMATION",GOLD,page);
-        premium.setOnClickListener(v -> premiumPage());
-
-        Button refresh = button("REFRESH ACCESS",CARD,page);
-        refresh.setOnClickListener(v ->
-            checkAccess(() -> userDashboard()));
+        studio.setOnClickListener(v -> broadcastStudio());
 
         Button logout = button("LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
@@ -442,9 +346,6 @@ public class MainActivity extends Activity {
 
         Button studio = button("OPEN BROADCAST STUDIO",RED,page);
         studio.setOnClickListener(v -> broadcastStudio());
-
-        Button requests = button("PREMIUM REQUESTS",GOLD,page);
-        requests.setOnClickListener(v -> adminRequests());
 
         Button logout = button("ADMIN LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
@@ -473,7 +374,7 @@ public class MainActivity extends Activity {
     // SCREEN CAPTURE
     private void requestScreenCapture() {
         if (!hasAccess()) {
-            toast("Premium প্রয়োজন");
+            loginScreen();
             return;
         }
 
@@ -534,7 +435,7 @@ public class MainActivity extends Activity {
     // FLOATING PANEL
     private void startFloatingPanel() {
         if (!hasAccess()) {
-            toast("Premium প্রয়োজন");
+            loginScreen();
             return;
         }
 
@@ -571,7 +472,7 @@ public class MainActivity extends Activity {
     // BROADCAST STUDIO
     private void broadcastStudio() {
         if (!hasAccess()) {
-            premiumPage();
+            loginScreen();
             return;
         }
 
@@ -757,7 +658,7 @@ public class MainActivity extends Activity {
         if (!hasAccess()) {
             saveButton.setEnabled(true);
             saveButton.setText("SAVE TEAM "+(index+1));
-            toast("Premium প্রয়োজন");
+            loginScreen();
             return;
         }
 
@@ -837,8 +738,7 @@ public class MainActivity extends Activity {
     // SAVE ALL TEAMS
     private void saveTeams() {
         if (!hasAccess()) {
-            toast("Premium প্রয়োজন");
-            premiumPage();
+            loginScreen();
             return;
         }
 
@@ -865,227 +765,5 @@ public class MainActivity extends Activity {
             )
             .addOnFailureListener(e ->
                 status.setText("Private save failed: "+e.getMessage()));
-    }
-
-    // PREMIUM PAGE
-    private void premiumPage() {
-        startPage("VEXOIC PREMIUM");
-
-        card("2 DAY FREE TRIAL",
-            "নতুন অ্যাকাউন্টে একবার ২ দিনের Trial।",GOLD);
-
-        card("PREMIUM PLANS",
-            "৭ দিন: ৳১৬০  |  ৩০ দিন: ৳৩৫০",RED);
-
-        card("PAYMENT DETAILS",
-            "bKash: 01740745730\nNagad: 01870803145\nপেমেন্ট অভিভাবকের সহায়তায় সম্পন্ন করো। PIN/OTP কাউকে দেবে না।",GOLD);
-
-        FirebaseUser user = auth.getCurrentUser();
-        if (user == null) {
-            loginScreen();
-            return;
-        }
-
-        Spinner plan = new Spinner(this);
-        plan.setAdapter(new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_dropdown_item,
-            new String[]{"7 Days - ৳160","30 Days - ৳350"}));
-        page.addView(plan,new LinearLayout.LayoutParams(-1,dp(48)));
-
-        Spinner method = new Spinner(this);
-        method.setAdapter(new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_dropdown_item,
-            new String[]{"bKash","Nagad"}));
-        page.addView(method,new LinearLayout.LayoutParams(-1,dp(48)));
-
-        EditText trx = input("Transaction ID (TrxID)",false);
-
-        Button send = button("SUBMIT PREMIUM REQUEST",RED,page);
-        send.setOnClickListener(v -> {
-            String transactionId = trx.getText().toString().trim();
-
-            if (transactionId.length() < 5) {
-                toast("Transaction ID লিখো");
-                return;
-            }
-
-            int days = plan.getSelectedItemPosition() == 0 ? 7 : 30;
-            int amount = days == 7 ? 160 : 350;
-
-            String paymentMethod = method.getSelectedItemPosition() == 0
-                ? "bkash" : "nagad";
-
-            DatabaseReference request = db.child("premiumRequests")
-                .child(user.getUid());
-
-            request.get().addOnSuccessListener(existing -> {
-                String old = existing.child("status").getValue(String.class);
-
-                if ("pending".equals(old)) {
-                    toast("তোমার Request Pending আছে");
-                    return;
-                }
-
-                Map<String,Object> data = new HashMap<>();
-                data.put("uid",user.getUid());
-                data.put("email",user.getEmail() == null ? "" : user.getEmail());
-                data.put("days",days);
-                data.put("amount",amount);
-                data.put("paymentMethod",paymentMethod);
-                data.put("transactionId",transactionId);
-                data.put("status","pending");
-                data.put("createdAt",System.currentTimeMillis());
-
-                request.setValue(data)
-                    .addOnSuccessListener(x -> {
-                        toast("Request জমা হয়েছে");
-                        userDashboard();
-                    })
-                    .addOnFailureListener(e ->
-                        toast("Request failed: " + e.getMessage()));
-            }).addOnFailureListener(e ->
-                toast("Request পড়া যায়নি: " + e.getMessage()));
-        });
-
-        Button refresh = button("CHECK PREMIUM STATUS",GOLD,page);
-        refresh.setOnClickListener(v ->
-            checkAccess(() -> {
-                if (hasAccess()) userDashboard();
-                else toast("Premium Active হয়নি");
-            }));
-
-        Button back = button("BACK",CARD,page);
-        back.setOnClickListener(v -> userDashboard());
-    }
-
-    // ADMIN REQUESTS
-    private void adminRequests() {
-        if (!isAdmin()) {
-            toast("Admin access required");
-            return;
-        }
-
-        startPage("PREMIUM REQUESTS");
-
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(1);
-        page.addView(list);
-
-        db.child("premiumRequests").addListenerForSingleValueEvent(
-            new ValueEventListener() {
-                @Override
-                public void onDataChange(DataSnapshot snap) {
-                    list.removeAllViews();
-
-                    if (!snap.exists()) {
-                        list.addView(label("কোনো Request নেই",15,WHITE));
-                        return;
-                    }
-
-                    for (DataSnapshot item:snap.getChildren()) {
-                        String uid = item.child("uid").getValue(String.class);
-                        String email = item.child("email").getValue(String.class);
-                        String trx = item.child("transactionId").getValue(String.class);
-                        String state = item.child("status").getValue(String.class);
-                        Long days = item.child("days").getValue(Long.class);
-
-                        if (uid == null || days == null) continue;
-
-                        final String requestUid = uid;
-                        final int requestDays = days.intValue();
-
-                        LinearLayout box = new LinearLayout(MainActivity.this);
-                        box.setOrientation(1);
-                        box.setPadding(dp(12),dp(10),dp(12),dp(10));
-                        box.setBackground(shape(CARD,GOLD));
-
-                        LinearLayout.LayoutParams lp =
-                            new LinearLayout.LayoutParams(-1,-2);
-                        lp.topMargin = dp(10);
-                        list.addView(box,lp);
-
-                        box.addView(label(email == null ? uid : email,14,WHITE));
-                        box.addView(label("Plan: "+days+" Days",13,GOLD));
-                        box.addView(label("Reference: "+(trx == null ? "" : trx),12,WHITE));
-                        box.addView(label("Status: "+state,13,GOLD));
-
-                        if ("pending".equals(state)) {
-                            Button approve = button("APPROVE",GOLD,box);
-                            approve.setOnClickListener(v ->
-                                approveRequest(requestUid,requestDays));
-
-                            Button reject = button("REJECT",RED,box);
-                            reject.setOnClickListener(v ->
-                                rejectRequest(requestUid));
-                        }
-                    }
-                }
-
-                @Override
-                public void onCancelled(DatabaseError e) {
-                    toast("Request load failed: "+e.getMessage());
-                }
-            });
-
-        Button back = button("BACK",CARD,page);
-        back.setOnClickListener(v -> adminDashboard());
-    }
-
-    // ADMIN APPROVAL
-    private void approveRequest(String uid,int days) {
-        if (!isAdmin()) return;
-
-        if (days != 7 && days != 30) {
-            toast("Invalid plan");
-            return;
-        }
-
-        DatabaseReference req = db.child("premiumRequests").child(uid);
-
-        req.get().addOnSuccessListener(snapshot -> {
-            String state = snapshot.child("status").getValue(String.class);
-            Long savedDays = snapshot.child("days").getValue(Long.class);
-
-            if (!"pending".equals(state) || savedDays == null
-                || savedDays.intValue() != days) {
-                toast("Request Pending নেই বা Plan মেলেনি");
-                return;
-            }
-
-            long now = System.currentTimeMillis();
-
-            Map<String,Object> subscription = new HashMap<>();
-            subscription.put("plan",days + "_days");
-            subscription.put("status","active");
-            subscription.put("startedAt",now);
-            subscription.put("expiresAt",now + days * 86400000L);
-
-            Map<String,Object> updates = new HashMap<>();
-            updates.put("/subscriptions/" + uid,subscription);
-            updates.put("/premiumRequests/" + uid + "/status","approved");
-            updates.put("/premiumRequests/" + uid + "/approvedAt",now);
-
-            db.updateChildren(updates)
-                .addOnSuccessListener(v -> {
-                    toast("Premium approved");
-                    adminRequests();
-                })
-                .addOnFailureListener(e ->
-                    toast("Approval failed: " + e.getMessage()));
-        }).addOnFailureListener(e ->
-            toast("Request check failed: " + e.getMessage()));
-    }
-
-    private void rejectRequest(String uid) {
-        if (!isAdmin()) return;
-
-        db.child("premiumRequests").child(uid)
-            .child("status").setValue("rejected")
-            .addOnSuccessListener(v -> {
-                toast("Request rejected");
-                adminRequests();
-            })
-            .addOnFailureListener(e ->
-                toast("Reject failed: "+e.getMessage()));
     }
 }
