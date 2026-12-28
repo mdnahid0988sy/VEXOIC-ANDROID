@@ -8,12 +8,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -41,20 +40,13 @@ jobs:
 
       - name: Check Project Files
         run: |
-          echo "PROJECT ROOT"
           pwd
-          echo "PROJECT FILES"
           ls -la
-          echo "APP FILES"
           ls -la app
-          echo "MANIFEST"
           ls -la app/src/main/AndroidManifest.xml
 
       - name: Validate AndroidManifest XML
         run: |
-          echo "MANIFEST CONTENT:"
-          cat -n app/src/main/AndroidManifest.xml
-          echo "VALIDATING XML..."
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml'); print('XML IS VALID')"
 
       - name: Restore Debug Keystore
@@ -102,15 +94,3 @@ jobs:
           name: VEXOIC-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
-
-      - name: Publish GitHub Release
-        if: github.event_name == 'workflow_dispatch' && success()
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: VEXOIC v1.0.${{ github.run_number }}
-          body: |
-            VEXOIC Android app release.
-            Download the APK below.
-          files: app/build/outputs/apk/debug/app-debug.apk
-          generate_release_notes: true
