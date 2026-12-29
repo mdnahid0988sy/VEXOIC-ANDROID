@@ -7,6 +7,7 @@ import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.provider.Settings;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.widget.*;
 import android.text.*;
@@ -40,6 +41,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout page, teamList;
     private TextView status;
+    private String activeTab = "HOME";
 
     private final ArrayList<Team> teams = new ArrayList<>();
 
@@ -136,33 +138,32 @@ public class MainActivity extends Activity {
         nav.setPadding(dp(4),dp(5),dp(4),dp(5));
         nav.setBackgroundColor(Color.rgb(17,17,24));
 
-        addNavItem(nav,"⌂\nHOME",() -> {
+        addNavItem(nav,"⌂\nHOME","HOME",() -> {
             if (isAdmin()) adminDashboard();
             else userDashboard();
         });
 
-        addNavItem(nav,"●\nBROADCAST",() -> broadcastStudio());
-
-        addNavItem(nav,"♛\nCASTER",() -> organizationCasterDesk());
-
-        addNavItem(nav,"☻\nACCOUNT",() -> accountScreen());
+        addNavItem(nav,"●\nBROADCAST","BROADCAST",() -> broadcastStudio());
+        addNavItem(nav,"♛\nCASTER","CASTER",() -> organizationCasterDesk());
+        addNavItem(nav,"☻\nACCOUNT","ACCOUNT",() -> accountScreen());
 
         return nav;
     }
 
-    private void addNavItem(LinearLayout nav,String title,Runnable action) {
+    private void addNavItem(LinearLayout nav,String title,String tab,Runnable action) {
         TextView item = new TextView(this);
         item.setText(title);
-        item.setTextColor(GOLD);
-        item.setTextSize(11);
+        item.setTextColor(activeTab.equals(tab) ? WHITE : GOLD);
+        item.setTextSize(10);
         item.setGravity(Gravity.CENTER);
         item.setTypeface(null,1);
         item.setPadding(dp(2),dp(5),dp(2),dp(5));
-        item.setBackground(shape(Color.rgb(17,17,24),0));
+        item.setBackground(shape(
+            activeTab.equals(tab) ? RED : Color.rgb(17,17,24),
+            activeTab.equals(tab) ? GOLD : 0
+        ));
 
-        nav.addView(item,
-            new LinearLayout.LayoutParams(0,-1,1));
-
+        nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));
         item.setOnClickListener(v -> action.run());
     }
 
@@ -196,6 +197,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams photoParams =
             new LinearLayout.LayoutParams(dp(145),dp(145));
+
         photoParams.topMargin = dp(10);
         photoParams.bottomMargin = dp(10);
 
@@ -232,6 +234,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams cardParams =
             new LinearLayout.LayoutParams(-1,-2);
+
         cardParams.topMargin = dp(14);
         cardParams.bottomMargin = dp(10);
 
@@ -260,6 +263,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams lp =
             new LinearLayout.LayoutParams(-1,dp(50));
+
         lp.topMargin = dp(8);
         page.addView(e,lp);
         return e;
@@ -276,6 +280,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams lp =
             new LinearLayout.LayoutParams(-1,dp(48));
+
         lp.topMargin = dp(8);
         parent.addView(b,lp);
         return b;
@@ -291,6 +296,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams lp =
             new LinearLayout.LayoutParams(0,dp(44),1);
+
         lp.setMargins(dp(3),dp(3),dp(3),dp(3));
         parent.addView(b,lp);
         return b;
@@ -306,6 +312,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams lp =
             new LinearLayout.LayoutParams(-1,-2);
+
         lp.topMargin = dp(10);
         page.addView(c,lp);
     }
@@ -461,55 +468,51 @@ public class MainActivity extends Activity {
     // USER DASHBOARD
 
     private void userDashboard() {
+        activeTab = "HOME";
         FirebaseUser u = auth.getCurrentUser();
+
         if (u == null) {
             loginScreen();
             return;
         }
 
-        startPage("♛ VEXOIC");
+        startPage("PRIME ARENA BROADCAST");
         addOwnerCard();
         addInstallButton();
 
         card("WELCOME BACK",u.getEmail(),RED);
-        card("YOUR ACCESS","LIVE BROADCAST VIEWER",GOLD);
+        card("YOUR ACCESS",
+            "PERSONAL BROADCAST • CASTER • THUMBNAIL TOOLS",GOLD);
 
-        Button studio = button("OPEN MY BROADCAST STUDIO",RED,page);
-        studio.setOnClickListener(v -> broadcastStudio());
+        Button thumbnail = button("OPEN THUMBNAIL MAKER",RED,page);
+        thumbnail.setOnClickListener(v -> thumbnailMaker());
 
-        Button logout = button("LOG OUT",CARD,page);
-        logout.setOnClickListener(v -> {
-            auth.signOut();
-            loginScreen();
-        });
+        card("QUICK GUIDE",
+            "Use the four bottom tabs to open every app section.",GOLD);
     }
 
     // ADMIN DASHBOARD
 
     private void adminDashboard() {
+        activeTab = "HOME";
+
         if (!isAdmin()) {
             userDashboard();
             return;
         }
 
-        startPage("♛ VEXOIC ADMIN");
+        startPage("PRIME ARENA • ADMIN");
         addOwnerCard();
         addInstallButton();
 
         card("ADMIN CONTROL CENTER",
-            "Official Broadcast Administrator",GOLD);
+            "Administrator account • All broadcast tools enabled",GOLD);
 
-        Button studio = button("OPEN BROADCAST STUDIO",RED,page);
-        studio.setOnClickListener(v -> broadcastStudio());
+        Button thumbnail = button("OPEN THUMBNAIL MAKER",RED,page);
+        thumbnail.setOnClickListener(v -> thumbnailMaker());
 
-        Button caster = button("ORGANIZATION & CASTER DESK",GOLD,page);
-        caster.setOnClickListener(v -> organizationCasterDesk());
-
-        Button logout = button("ADMIN LOG OUT",CARD,page);
-        logout.setOnClickListener(v -> {
-            auth.signOut();
-            loginScreen();
-        });
+        card("ADMIN PRIVILEGES",
+            "Tournament reset and global controls are available only to Admin.",GOLD);
     }
 
     // FREE FIRE
@@ -573,6 +576,8 @@ public class MainActivity extends Activity {
     // BROADCAST STUDIO
 
     private void broadcastStudio() {
+        activeTab = "BROADCAST";
+
         if (!hasAccess()) {
             loginScreen();
             return;
@@ -625,8 +630,10 @@ public class MainActivity extends Activity {
         Spinner gameSpinner = new Spinner(this);
         ArrayAdapter<String> gameAdapter = new ArrayAdapter<>(
             this,android.R.layout.simple_spinner_item,games);
+
         gameAdapter.setDropDownViewResource(
             android.R.layout.simple_spinner_dropdown_item);
+
         gameSpinner.setAdapter(gameAdapter);
         page.addView(gameSpinner);
 
@@ -639,8 +646,10 @@ public class MainActivity extends Activity {
         Spinner mapSpinner = new Spinner(this);
         ArrayAdapter<String> mapAdapter = new ArrayAdapter<>(
             this,android.R.layout.simple_spinner_item,maps);
+
         mapAdapter.setDropDownViewResource(
             android.R.layout.simple_spinner_dropdown_item);
+
         mapSpinner.setAdapter(mapAdapter);
         page.addView(mapSpinner);
 
@@ -674,7 +683,8 @@ public class MainActivity extends Activity {
         saveMatch.setOnClickListener(v -> {
             Map<String,Object> data = new HashMap<>();
             data.put("game",gameSpinner.getSelectedItem().toString());
-            data.put("map",mapSpinner.getSelectedItem().toString());            saveMatch.setEnabled(false);
+            data.put("map",mapSpinner.getSelectedItem().toString());
+            saveMatch.setEnabled(false);
             saveMatch.setText("SAVING...");
 
             matchInfoRef().updateChildren(data)
@@ -756,20 +766,23 @@ public class MainActivity extends Activity {
             box.setPadding(dp(10),dp(8),dp(10),dp(8));
             box.setBackground(shape(CARD,t.eliminated ? RED : GOLD));
 
-            LinearLayout.LayoutParams bp =
-                new LinearLayout.LayoutParams(-1,-2);
-            bp.topMargin = dp(8);
-            teamList.addView(box,bp);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1,-2);
+            bp.topMargin = dp(10);
+            box.setLayoutParams(bp);
 
-            box.addView(label("TEAM "+(i+1),14,GOLD));
+            TextView teamTitle = label(
+                "TEAM "+(i+1),16,GOLD);
+            box.addView(teamTitle);
 
             EditText name = new EditText(this);
             name.setText(t.name);
-            name.setTextColor(WHITE);
             name.setHint("Team Name");
+            name.setTextColor(WHITE);
+            name.setHintTextColor(Color.LTGRAY);
             name.setSingleLine(true);
             name.setBackground(shape(BG,0));
-            box.addView(name,new LinearLayout.LayoutParams(-1,dp(48)));
+            box.addView(name,
+                new LinearLayout.LayoutParams(-1,dp(48)));
 
             name.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
@@ -783,9 +796,11 @@ public class MainActivity extends Activity {
             logo.setText(t.logo);
             logo.setHint("Team Logo HTTPS URL");
             logo.setTextColor(WHITE);
+            logo.setHintTextColor(Color.LTGRAY);
             logo.setSingleLine(true);
             logo.setBackground(shape(BG,0));
-            box.addView(logo,new LinearLayout.LayoutParams(-1,dp(48)));
+            box.addView(logo,
+                new LinearLayout.LayoutParams(-1,dp(48)));
 
             logo.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
@@ -828,6 +843,7 @@ public class MainActivity extends Activity {
                 x.eliminated = !x.eliminated;
                 updateCount(count,index);
                 elim.setText(x.eliminated ? "REACTIVATE" : "ELIMINATED");
+
                 if (x.eliminated) showElimination(x.name);
             });
 
@@ -840,6 +856,11 @@ public class MainActivity extends Activity {
                 saveOne.setEnabled(false);
                 saveSingleTeam(index,saveOne);
             });
+
+            LinearLayout.LayoutParams itemParams =
+                new LinearLayout.LayoutParams(-1,-2);
+            itemParams.topMargin = dp(10);
+            teamList.addView(box,itemParams);
         }
     }
 
@@ -855,9 +876,6 @@ public class MainActivity extends Activity {
         item.put("logo",t.logo);
         item.put("kills",t.kills);
         item.put("eliminated",t.eliminated);
-
-        saveButton.setText("SAVING...");
-        saveButton.setEnabled(false);
 
         myTeams().child(String.valueOf(index)).setValue(item)
             .addOnSuccessListener(v ->
@@ -1071,7 +1089,8 @@ public class MainActivity extends Activity {
             return;
         }
 
-        startPage("♛ VEXOIC");
+        activeTab = "CASTER";
+        startPage("PRIME ARENA • CASTER DESK");
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -1079,7 +1098,7 @@ public class MainActivity extends Activity {
         header.setBackground(shape(CARD,RED));
         page.addView(header);
 
-        TextView brand = label("♛ VEXOIC",25,WHITE);
+        TextView brand = label("♛ PRIME ARENA",22,WHITE);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         header.addView(label("● ONLINE",12,Color.GREEN));
 
@@ -1150,12 +1169,6 @@ public class MainActivity extends Activity {
         Button refresh = button("REFRESH DATA",CARD,page);
         refresh.setOnClickListener(v -> organizationCasterDesk());
 
-        Button back = button("BACK",CARD,page);
-        back.setOnClickListener(v -> {
-            if (isAdmin()) adminDashboard();
-            else userDashboard();
-        });
-
         organizationRef().addListenerForSingleValueEvent(
             new ValueEventListener() {
                 @Override
@@ -1209,7 +1222,7 @@ public class MainActivity extends Activity {
         name.setGravity(Gravity.CENTER);
         box.addView(name);
 
-        TextView role = label("VEXOIC CASTER",10,Color.LTGRAY);
+        TextView role = label("PRIME ARENA CASTER",10,Color.LTGRAY);
         role.setGravity(Gravity.CENTER);
         box.addView(role);
 
@@ -1297,7 +1310,7 @@ public class MainActivity extends Activity {
                     publicBroadcastRef().child("casterDesk")
                         .setValue(data)
                         .addOnSuccessListener(publicResult -> {
-                            toast("Caster Desk Public Overlay-তে প্রকাশ হয়েছে!");
+                            toast("Caster Desk Updated!");
                             organizationCasterDesk();
                         })
                         .addOnFailureListener(error -> {
@@ -1312,14 +1325,13 @@ public class MainActivity extends Activity {
                     toast("Save Failed: "+error.getMessage());
                 });
         });
-
-        Button back = button("BACK TO CASTER DESK",CARD,page);
-        back.setOnClickListener(v -> organizationCasterDesk());
     }
 
-    // ACCOUNT SCREEN
+    // ACCOUNT
 
     private void accountScreen() {
+        activeTab = "ACCOUNT";
+
         FirebaseUser user = auth.getCurrentUser();
 
         if (user == null) {
@@ -1328,7 +1340,6 @@ public class MainActivity extends Activity {
         }
 
         startPage("ACCOUNT");
-
         addOwnerCard();
 
         card("ACCOUNT EMAIL",
@@ -1339,16 +1350,233 @@ public class MainActivity extends Activity {
             isAdmin() ? "ADMINISTRATOR" : "BROADCAST USER",
             RED);
 
-        Button copy = button("COPY OVERLAY URL",GOLD,page);
+        Button copy = button("COPY MY OVERLAY URL",GOLD,page);
         copy.setOnClickListener(v -> copyOverlayUrl());
 
-        Button studio = button("OPEN MY BROADCAST STUDIO",RED,page);
-        studio.setOnClickListener(v -> broadcastStudio());
+        Button share = button("SHARE APP",RED,page);
+        share.setOnClickListener(v -> shareApp());
 
         Button logout = button("LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
             auth.signOut();
             loginScreen();
         });
+    }
+
+    // SHARE APP
+
+    private void shareApp() {
+        try {
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("text/plain");
+            shareIntent.putExtra(
+                Intent.EXTRA_SUBJECT,
+                "PRIME ARENA BROADCAST"
+            );
+            shareIntent.putExtra(
+                Intent.EXTRA_TEXT,
+                "PRIME ARENA BROADCAST App\n\nDownload / Open:\nhttps://github.com/mdnahid0988sy/VEXOIC-ANDROID"
+            );
+
+            startActivity(Intent.createChooser(
+                shareIntent,"Share PRIME ARENA BROADCAST"
+            ));
+        } catch (Exception e) {
+            toast("Share করা যায়নি");
+        }
+    }
+
+    // THUMBNAIL MAKER
+
+    private void thumbnailMaker() {
+        activeTab = "HOME";
+        startPage("PRIME ARENA • THUMBNAIL MAKER");
+
+        card("ESPORTS THUMBNAIL DESIGN",
+            "Create a simple broadcast thumbnail and save it as an image.",GOLD);
+
+        EditText titleInput = input("Main Title",false);
+        titleInput.setText("PRIME ARENA");
+
+        EditText subtitleInput = input("Subtitle / Match Details",false);
+        subtitleInput.setText("FREE FIRE LIVE");
+
+        EditText gameInput = input("Game / Map Name",false);
+        gameInput.setText("BATTLE ARENA");
+
+        Spinner themeSpinner = new Spinner(this);
+        ArrayList<String> themes = new ArrayList<>(
+            Arrays.asList("RED GOLD","DARK RED","GOLD BLACK")
+        );
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+            this,android.R.layout.simple_spinner_item,themes
+        );
+        adapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        );
+        themeSpinner.setAdapter(adapter);
+        page.addView(label("SELECT DESIGN THEME",13,GOLD));
+        page.addView(themeSpinner);
+
+        ImageView preview = new ImageView(this);
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        preview.setBackground(shape(CARD,GOLD));
+
+        LinearLayout.LayoutParams previewParams =
+            new LinearLayout.LayoutParams(-1,dp(210));
+        previewParams.topMargin = dp(12);
+        page.addView(preview,previewParams);
+
+        Button generate = button("GENERATE PREVIEW",RED,page);
+        Button save = button("SAVE THUMBNAIL PNG",GOLD,page);
+        save.setEnabled(false);
+
+        final Bitmap[] generated = new Bitmap[1];
+
+        generate.setOnClickListener(v -> {
+            String title = titleInput.getText().toString().trim();
+            String subtitle = subtitleInput.getText().toString().trim();
+            String game = gameInput.getText().toString().trim();
+
+            if (title.isEmpty()) {
+                toast("Main Title লিখো");
+                return;
+            }
+
+            int theme = themeSpinner.getSelectedItemPosition();
+
+            generated[0] = makeThumbnailBitmap(
+                title,subtitle,game,theme
+            );
+
+            preview.setImageBitmap(generated[0]);
+            save.setEnabled(true);
+            toast("Thumbnail Preview তৈরি হয়েছে");
+        });
+
+        save.setOnClickListener(v -> {
+            if (generated[0] == null) {
+                toast("আগে Preview তৈরি করো");
+                return;
+            }
+
+            try {
+                String path = MediaStore.Images.Media.insertImage(
+                    getContentResolver(),
+                    generated[0],
+                    "PRIME_ARENA_THUMBNAIL",
+                    "PRIME ARENA Broadcast Thumbnail"
+                );
+
+                if (path != null) {
+                    toast("Thumbnail Gallery-তে Save হয়েছে");
+                } else {
+                    toast("Save করা যায়নি");
+                }
+            } catch (Exception e) {
+                toast("Save Error: "+e.getMessage());
+            }
+        });
+    }
+
+    private Bitmap makeThumbnailBitmap(
+        String title,String subtitle,String game,int theme
+    ) {
+        int width = 1280;
+        int height = 720;
+
+        Bitmap bitmap = Bitmap.createBitmap(
+            width,height,Bitmap.Config.ARGB_8888
+        );
+
+        Canvas canvas = new Canvas(bitmap);
+
+        int background = Color.rgb(8,8,14);
+        int accent = RED;
+        int secondary = GOLD;
+
+        if (theme == 1) {
+            background = Color.rgb(35,4,12);
+            accent = Color.rgb(180,0,25);
+        } else if (theme == 2) {
+            background = Color.rgb(15,13,5);
+            accent = GOLD;
+            secondary = Color.WHITE;
+        }
+
+        canvas.drawColor(background);
+
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(accent);
+
+        Path left = new Path();
+        left.moveTo(0,0);
+        left.lineTo(390,0);
+        left.lineTo(220,height);
+        left.lineTo(0,height);
+        left.close();
+        canvas.drawPath(left,paint);
+
+        paint.setColor(secondary);
+        paint.setStrokeWidth(10);
+        canvas.drawLine(0,height-22,width,height-22,paint);
+
+        paint.setColor(Color.rgb(30,30,42));
+        canvas.drawCircle(1050,160,190,paint);
+
+        paint.setColor(accent);
+        canvas.drawCircle(1050,160,155,paint);
+
+        paint.setColor(Color.BLACK);
+        paint.setAlpha(150);
+        canvas.drawCircle(1050,160,125,paint);
+
+        paint.setAlpha(255);
+        paint.setColor(secondary);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTypeface(Typeface.create(
+            "sans-serif-black",Typeface.BOLD
+        ));
+        paint.setTextSize(95);
+        canvas.drawText("LIVE",1050,190,paint);
+
+        paint.setTextAlign(Paint.Align.LEFT);
+        paint.setColor(Color.WHITE);
+        paint.setTextSize(76);
+        drawFittedText(canvas,paint,title,90,360,1080);
+
+        paint.setColor(secondary);
+        paint.setTextSize(48);
+        canvas.drawText(subtitle,90,455,paint);
+
+        paint.setColor(Color.LTGRAY);
+        paint.setTextSize(38);
+        canvas.drawText(game,90,535,paint);
+
+        paint.setColor(Color.WHITE);
+        paint.setTextSize(30);
+        canvas.drawText(
+            "PRIME ARENA BROADCAST",
+            90,650,paint
+        );
+
+        return bitmap;
+    }
+
+    private void drawFittedText(
+        Canvas canvas,Paint paint,String text,
+        float x,float y,float maxWidth
+    ) {
+        if (text == null) text = "";
+
+        float size = paint.getTextSize();
+
+        while (paint.measureText(text) > maxWidth && size > 25) {
+            size -= 3;
+            paint.setTextSize(size);
+        }
+
+        canvas.drawText(text,x,y,paint);
     }
 }
