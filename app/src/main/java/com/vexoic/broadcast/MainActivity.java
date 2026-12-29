@@ -724,7 +724,9 @@ public class MainActivity extends Activity {
             if (status != null) status.setText("Team loading failed");
             toast("Firebase error: " + e.getMessage());
         });
-    }    // RENDER TEAM CARDS
+    }
+
+    // RENDER TEAM CARDS
 
     private void renderTeams() {
         if (teamList == null) return;
@@ -934,7 +936,7 @@ public class MainActivity extends Activity {
             .show();
     }
 
-    // ORGANIZATION CASTER DESK
+    // ORGANIZATION CASTER DESK + LIVE POINT TABLE
 
     private void organizationCasterDesk() {
         activeTab = "CASTER";
@@ -974,6 +976,64 @@ public class MainActivity extends Activity {
                 .addOnSuccessListener(a -> toast("Profile saved"))
                 .addOnFailureListener(e -> toast("Profile save failed"));
         });
+
+        // LIVE POINT TABLE
+
+        card("LIVE POINT TABLE",
+            "Paste a direct PNG/JPG image URL to show it on the broadcast overlay.",
+            GOLD);
+
+        EditText pointTableUrl =
+            input("Point table image URL (https://...)", false);
+
+        publicBroadcastRef().child("pointTableUrl").get()
+            .addOnSuccessListener(snap -> {
+                String saved = snap.getValue(String.class);
+                pointTableUrl.setText(saved == null ? "" : saved);
+            });
+
+        Button showPoints =
+            button("SET POINT TABLE LIVE", RED, page);
+
+        showPoints.setOnClickListener(v -> {
+            String url = pointTableUrl.getText().toString().trim();
+
+            if (!(url.startsWith("https://") ||
+                  url.startsWith("http://"))) {
+                toast("Enter a valid image URL first");
+                return;
+            }
+
+            Map<String,Object> liveData = new HashMap<>();
+            liveData.put("pointTableUrl", url);
+            liveData.put("screenMode", "POINTS");
+
+            publicBroadcastRef().updateChildren(liveData)
+                .addOnSuccessListener(a ->
+                    toast("Point table is now LIVE"))
+                .addOnFailureListener(e ->
+                    toast("Could not show point table"));
+        });
+
+        Button backMatch =
+            button("BACK TO MATCH", GOLD, page);
+
+        backMatch.setOnClickListener(v ->
+            publicBroadcastRef().child("screenMode")
+                .setValue("MATCH")
+                .addOnSuccessListener(a -> toast("Back to match"))
+                .addOnFailureListener(e -> toast("Could not switch screen"))
+        );
+
+        Button backCaster =
+            button("BACK TO CASTER", CARD, page);
+
+        backCaster.setOnClickListener(v ->
+            publicBroadcastRef().child("screenMode")
+                .setValue("CASTER")
+                .addOnSuccessListener(a -> toast("Back to caster desk"))
+                .addOnFailureListener(e -> toast("Could not switch screen"))
+        );
     }
 
     // ACCOUNT SCREEN
