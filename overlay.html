@@ -3,381 +3,337 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PRIME BRODCAST STUDIO</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>VEXOIC LIVE SPECTATOR</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:white;font-family:Arial,sans-serif}
-#canvas{position:relative;width:100vw;height:100vh;overflow:hidden}
-.widget{position:absolute;touch-action:none;user-select:none}
-.panel{background:linear-gradient(110deg,rgba(9,9,12,.96),rgba(30,8,12,.94));border:1px solid rgba(255,50,55,.85);box-shadow:0 0 15px rgba(255,0,0,.16);clip-path:polygon(0 0,97% 0,100% 12%,100% 100%,3% 100%,0 88%)}
-#header{left:2%;top:2%;width:55%;padding:12px 18px;display:flex;align-items:center}
-.brand{font-size:clamp(15px,2vw,28px);font-weight:1000;letter-spacing:2px;display:flex;align-items:center;gap:10px}
-#headerLogo{width:clamp(25px,3vw,45px);height:clamp(25px,3vw,45px);object-fit:contain;display:none}
-#match{left:35%;top:2%;width:30%;padding:12px;text-align:center;font-weight:1000;font-size:clamp(12px,1.6vw,22px);color:#ffd35a}
-#live{right:2%;top:2%;padding:12px 20px;font-size:clamp(14px,1.7vw,23px);font-weight:1000;background:rgba(180,10,20,.9);border:1px solid #ff4149}
-#scoreboard{right:2%;top:15%;width:29%;max-height:80vh;overflow:auto}
-#scoreboard.pos-top-left{left:2%;right:auto;top:15%;bottom:auto;transform:none}
-#scoreboard.pos-middle-left{left:2%;right:auto;top:50%;bottom:auto;transform:translateY(-50%)}
-#scoreboard.pos-bottom-left{left:2%;right:auto;top:auto;bottom:12%;transform:none}
-#scoreboard.pos-top-right{left:auto;right:2%;top:15%;bottom:auto;transform:none}
-#scoreboard.pos-middle-right{left:auto;right:2%;top:50%;bottom:auto;transform:translateY(-50%)}
-#scoreboard.pos-bottom-right{left:auto;right:2%;top:auto;bottom:12%;transform:none}
-#scoreboard.size-small{width:22%}
-#scoreboard.size-normal{width:29%}
-#scoreboard.size-large{width:36%}
-.score-title{display:grid;grid-template-columns:38px 1fr 48px 83px;background:linear-gradient(90deg,#a30c16,#e3222c);padding:9px 7px;font-size:clamp(9px,1vw,14px);font-weight:1000}
-.team{padding:5px 7px;background:linear-gradient(90deg,rgba(8,8,11,.96),rgba(45,12,15,.94));border-bottom:1px solid rgba(255,255,255,.14);border-left:3px solid #e12b32}
-.team.out{opacity:.65;border-left-color:#777}
-.team-head{display:grid;grid-template-columns:38px minmax(0,1fr) 48px 83px;align-items:center;gap:4px;min-height:36px}
-.rank{text-align:center;color:#ffd45c;font-weight:1000}
-.identity{display:flex;align-items:center;gap:7px;min-width:0}
-.logo,.fallback{width:29px;height:29px;object-fit:contain;border-radius:5px;flex-shrink:0}
-.fallback{display:grid;place-items:center;background:#49141a;border:1px solid #b52a35;color:#ffd45c;font-weight:1000}
-.name{font-weight:900;font-size:clamp(9px,1.1vw,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kills{color:#ffdc4d;text-align:center;font-weight:1000;font-size:clamp(14px,1.5vw,20px)}
-.status{text-align:center;font-size:clamp(8px,.9vw,11px);font-weight:1000;color:#4cff91}
-.team.out .status{color:#ff4c4c}
-.player-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:5px}
-.player-card{min-width:0;text-align:center;background:rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:4px 2px}
-.player-name{font-size:clamp(7px,.85vw,11px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f5f5f5;margin-bottom:4px}
-.player-hp{min-height:19px;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,#087b38,#16b85b);border:1px solid #45ff91;border-radius:3px;color:white;font-weight:1000;font-size:clamp(9px,1vw,13px)}
-.player-hp.low{background:linear-gradient(90deg,#9a6500,#dca500);border-color:#ffd45c}
-.player-hp.zero{background:linear-gradient(90deg,#740b12,#bd1c28);border-color:#ff525b}
-.player-elim{color:#ffd45c;font-size:clamp(7px,.8vw,10px);font-weight:1000;margin-top:3px}
-.team.out .player-hp{background:#444;border-color:#777}
-
-/* PLAYER STATUS */
-#squad{left:2%;bottom:13%;width:31%;z-index:20;overflow:hidden}
-#squadTitle{background:linear-gradient(90deg,#a30c16,#e3222c);padding:8px 10px;font-weight:1000;letter-spacing:2px}
-#squadBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px 10px;font-size:clamp(9px,1vw,13px);font-weight:900;line-height:1.35}
-.active-player{min-width:0;padding:7px;background:linear-gradient(120deg,rgba(12,12,16,.98),rgba(65,10,17,.96));border:1px solid rgba(255,55,65,.8);border-radius:5px}
-.active-role{color:#ff515b;font-size:clamp(8px,.85vw,11px);font-weight:1000;letter-spacing:1.5px}
-.active-name{font-size:clamp(9px,1.1vw,14px);font-weight:1000;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.active-elim{font-size:clamp(8px,.85vw,11px);color:#ffd45c;margin-bottom:5px}
-.hp-track{height:9px;background:#333;border-radius:3px;overflow:hidden}
-.hp-fill{height:100%;background:linear-gradient(90deg,#087b38,#20df70);transition:width .25s}
-.hp-fill.low{background:linear-gradient(90deg,#986300,#e6b52b)}
-.hp-fill.zero{background:linear-gradient(90deg,#740b12,#e52c3a)}
-.hp-number{text-align:right;font-size:clamp(8px,.9vw,12px);font-weight:1000;margin-top:3px}
-
-/* FACE CAM */
-#facecam{left:35%;bottom:13%;width:15%;padding:8px;text-align:center;z-index:20}
-#facecamTitle{font-size:clamp(9px,1vw,13px);font-weight:1000;color:#ffd45c;margin-bottom:7px}
-#facecamImage{width:100%;aspect-ratio:1/1;object-fit:cover;border:3px solid #e32b38;border-radius:8px;background:#211014}
-#facecamName{font-weight:1000;font-size:clamp(9px,1vw,14px);margin-top:5px}
-
-/* FOOTER */
-#footer{left:2%;bottom:3%;padding:10px 16px;font-weight:1000;letter-spacing:2px;font-size:clamp(11px,1.5vw,19px)}
-#map{right:2%;bottom:3%;padding:10px 16px;color:#ffdb55;font-weight:1000;font-size:clamp(12px,1.5vw,19px)}
-#matchInfo{left:35%;top:10%;padding:8px 14px;color:#ffd45c;font-weight:1000;font-size:clamp(10px,1.2vw,16px)}
-#elimination{display:none;left:50%;bottom:13%;transform:translateX(-50%);width:min(570px,65vw);padding:13px 20px;align-items:center;justify-content:center;gap:18px;background:linear-gradient(100deg,rgba(15,0,0,.97),rgba(100,0,10,.96));border:2px solid #ff3038;box-shadow:0 0 25px #b90018}
-#elimLogo img,#elimLogo .fallback{width:65px;height:65px}
-#elimName{font-size:clamp(15px,2vw,27px);font-weight:1000}
-#elimText{color:#ff343b;font-weight:1000;font-size:clamp(18px,2.5vw,34px)}
-
-/* CASTER */
-#casterDesk{display:none;position:fixed;inset:0;width:100vw;height:100vh;background:radial-gradient(ellipse at center,#2b1015 0%,#100b10 55%,#050507 100%);z-index:500;align-items:center;justify-content:center;flex-direction:column;padding:3vw}
-.caster-top{display:flex;align-items:center;justify-content:center;gap:22px;margin-bottom:3vh;text-align:center}
-#orgLogo{width:clamp(55px,9vw,110px);height:clamp(55px,9vw,110px);object-fit:contain;border:2px solid #d52a35;border-radius:15px;background:#160d10;padding:5px}
-#orgName{font-size:clamp(24px,5vw,58px);font-weight:1000;letter-spacing:2px;text-transform:uppercase;text-shadow:0 0 15px #b21b2b}
-.caster-label{color:#ff454e;font-size:clamp(15px,2vw,25px);font-weight:1000;letter-spacing:6px;margin-bottom:3vh}
-.caster-list{display:flex;justify-content:center;align-items:stretch;gap:5vw;width:100%;max-width:1000px}
-.caster-card{width:38%;max-width:380px;min-height:35vh;background:linear-gradient(145deg,#241116,#0c0b0e);border:2px solid #b92732;border-radius:18px;padding:18px;text-align:center;box-shadow:0 0 25px #510d18;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.caster-photo{width:clamp(110px,19vw,210px);height:clamp(110px,19vw,210px);object-fit:cover;border-radius:50%;border:4px solid #e32b38;background:#211014}
-.caster-name{font-size:clamp(18px,3vw,34px);font-weight:1000;margin-top:18px;text-transform:uppercase}
-.caster-role{font-size:clamp(11px,1.5vw,17px);color:#ff525b;letter-spacing:4px;margin-top:7px;font-weight:bold}
-.caster-bottom{margin-top:4vh;font-size:clamp(12px,1.5vw,18px);letter-spacing:4px;color:#aaa;font-weight:bold}
-
-/* POINT TABLE */
-#pointTableScreen{display:none;position:fixed;inset:0;width:100vw;height:100vh;background:#050507;z-index:700;align-items:center;justify-content:center;padding:2vw}
-#pointTableImage{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
-
-/* EDITOR */
-#editor{position:fixed;z-index:9999;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:7px;align-items:center;padding:8px;background:#15151a;border:1px solid #b72b32;border-radius:10px}
-#editor button{border:0;border-radius:6px;padding:9px 12px;background:#a91822;color:white;font-weight:900}
+#canvas{position:relative;width:100vw;height:100vh;overflow:hidden;pointer-events:none}
+.hud{position:absolute;pointer-events:none;text-shadow:0 1px 4px #000}
+#minimap{left:0;top:0;width:18.5vw;height:27vh;min-width:145px;max-width:300px;background:rgba(0,0,0,.2);border:2px solid rgba(255,255,255,.6);border-left:0;border-top:0}
+#miniImage{width:100%;height:calc(100% - 29px);object-fit:cover}
+#miniPlaceholder{height:calc(100% - 29px);display:grid;place-items:center;background:rgba(20,35,40,.65);font-weight:900}
+#zonebar{height:29px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;background:#f3c52c;color:#111;font-weight:1000;font-size:clamp(10px,1vw,15px);text-shadow:none}
+#zoneTimer{color:#b20e19}
+#topStats{right:1%;top:1%;display:flex;gap:4px}
+.stat{background:rgba(190,20,28,.94);padding:6px 10px;min-width:55px;text-align:center;font-size:clamp(11px,1.2vw,17px);font-weight:1000;border:1px solid #fff}
+#scoreboard{right:1%;top:13%;width:21%;max-width:330px;min-width:185px}
+#scoreHead{display:grid;grid-template-columns:25px minmax(0,1fr) 40px 45px;gap:3px;padding:5px;background:#0876b9;font-size:clamp(8px,.85vw,12px);font-weight:1000;text-align:center}
+.teamRow{display:grid;grid-template-columns:25px minmax(0,1fr) 40px 45px;gap:3px;align-items:center;min-height:clamp(23px,3.65vh,34px);padding:2px 5px;margin-top:2px;background:linear-gradient(90deg,rgba(255,210,22,.96) 0 25px,rgba(181,23,27,.94) 25px 100%);font-size:clamp(9px,.95vw,13px);font-weight:1000}
+.teamRow.out{filter:grayscale(.8);opacity:.75}
+.teamRank{color:#111;text-align:center;font-size:clamp(11px,1.1vw,15px)}
+.teamIdentity{display:flex;align-items:center;gap:4px;min-width:0}
+.teamLogo{width:21px;height:21px;object-fit:contain;background:#fff;border-radius:2px;flex-shrink:0}
+.teamLogoFallback{width:21px;height:21px;display:grid;place-items:center;background:#222;color:#ffe45a;flex-shrink:0}
+.teamName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teamKills,.teamTotal{text-align:center;font-variant-numeric:tabular-nums}
+#roster{left:0;bottom:1.5%;width:24%;max-width:355px;min-width:205px}
+.rosterHead{display:flex;justify-content:space-between;padding:4px 8px;background:linear-gradient(90deg,#e84b22,#ff9b36);font-weight:1000;font-size:clamp(10px,1vw,14px)}
+.rosterRow{display:grid;grid-template-columns:25px minmax(0,1fr) 43px;gap:5px;align-items:center;min-height:clamp(22px,3.9vh,35px);padding:2px 5px;margin-top:2px;background:rgba(12,17,25,.86);border-left:3px solid #28a9e8;font-size:clamp(9px,.95vw,13px);font-weight:900}
+.rosterNo{background:#168bd0;text-align:center;padding:4px}
+.rosterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rosterElim{text-align:center;color:#ffe35b}
+#activeHud{left:50%;bottom:2%;transform:translateX(-50%);width:clamp(300px,37vw,590px);display:grid;grid-template-columns:clamp(105px,14vw,205px) minmax(0,1fr);gap:4px;align-items:end}
+#facecamBox{height:clamp(100px,23vh,205px);border:3px solid #ffd52a;background:rgba(0,0,0,.5);overflow:hidden}
+#facecamImage{width:100%;height:100%;object-fit:cover}
+#facecamFallback{height:100%;display:grid;place-items:center;background:#182331;color:#ffe05a;font-weight:1000}
+#playerInfo{min-width:0}
+#roleBar{display:inline-block;padding:4px 12px;background:#168ac5;font-size:clamp(9px,.95vw,13px);font-weight:1000}
+#playerNameBar{display:flex;justify-content:space-between;gap:6px;background:linear-gradient(90deg,#e34a26,#ffb33a);padding:5px 8px;font-size:clamp(11px,1.25vw,18px);font-weight:1000}
+#activeElim{white-space:nowrap}
+#hpTrack{height:20px;background:#e8e8e8;border:2px solid #333}
+#hpFill{height:100%;width:100%;background:#27c94b}
+#hpText{position:absolute;margin-top:-18px;margin-left:7px;color:#111;text-shadow:none;font-size:clamp(10px,1vw,14px);font-weight:1000}
+#activeDetails{display:flex;gap:10px;background:rgba(15,20,28,.88);padding:5px 8px;font-size:clamp(9px,.9vw,13px);font-weight:900}
+#gameLabel{right:0;bottom:2%;padding:8px 15px 8px 22px;background:linear-gradient(100deg,#087fca,#ffb51b);font-size:clamp(17px,2.3vw,32px);font-weight:1000;font-style:italic}
+#gameLabel small{display:block;font-size:.42em;text-align:right;letter-spacing:1px}
+#brandMark{left:1%;top:29%;padding:5px 9px;background:rgba(255,208,25,.92);color:#111;font-weight:1000;font-size:clamp(9px,.9vw,12px)}
+#casterDesk,#pointTableScreen{display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;background:#08090d;color:white;text-align:center}
+#casterDesk{flex-direction:column;font-size:clamp(20px,4vw,48px);font-weight:1000}
+#casterNames{display:flex;gap:8vw;margin-top:4vh}
+.casterName{padding:25px;background:#20232a;border:2px solid #e33b32}
+#pointTableScreen img{max-width:100%;max-height:100%;object-fit:contain}
+#editor{position:fixed;z-index:99;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:7px;background:#15151a;border:1px solid #aaa;border-radius:8px;pointer-events:auto}
+#editor button{border:0;border-radius:5px;padding:8px 10px;background:#1684bd;color:white;font-weight:900}
 #editor button.save{background:#087b48}
-#editor button.close{background:#444}
-#editorLabel{font-size:11px}
-body:not(.editing) .resize{display:none}
-body.editing .widget{outline:1px dashed #ffcc45;cursor:move}
-.resize{position:absolute;right:0;bottom:0;width:17px;height:17px;background:#ffcc45;border:2px solid #111;border-radius:4px;touch-action:none}
-body.caster-mode #canvas,body.caster-mode #editor{display:none!important}
-@media(max-width:600px){
- .caster-list{gap:12px}.caster-card{width:48%;padding:10px}
- .caster-top{gap:10px}.caster-bottom{letter-spacing:2px}
- .team-head{grid-template-columns:25px minmax(0,1fr) 30px 55px}
- .score-title{grid-template-columns:25px minmax(0,1fr) 30px 55px}
- .player-grid{gap:2px}.player-card{padding:3px 1px}
- .logo,.fallback{width:23px;height:23px}
+body.editing .hud{outline:1px dashed #ffe05a;pointer-events:auto;cursor:move}
+@media(max-width:650px){
+ #minimap{width:23vw;height:23vh;min-width:118px}
+ #scoreboard{width:27vw;min-width:150px;right:.5%;top:15%}
+ #scoreHead,.teamRow{grid-template-columns:20px minmax(0,1fr) 27px 32px;gap:2px;padding-left:3px;padding-right:3px}
+ .teamLogo,.teamLogoFallback{width:17px;height:17px}
+ #roster{width:29vw;min-width:145px}
+ .rosterRow{grid-template-columns:20px minmax(0,1fr) 30px;gap:3px}
+ #activeHud{width:43vw;grid-template-columns:30% minmax(0,1fr);gap:3px}
+ #facecamBox{height:15vh}
+ #hpTrack{height:15px}
+ #hpText{margin-top:-14px}
+ #activeDetails{gap:4px;padding:3px;font-size:8px}
+ #gameLabel{padding:5px 9px}
 }
 </style>
 </head>
 <body>
 <div id="canvas">
- <div id="header" class="widget panel"><div class="brand"><img id="headerLogo" alt="Organization logo"><span id="headerOrgName">PRIME BRODCAST STUDIO</span></div></div>
- <div id="match" class="widget panel">GAME 1</div>
- <div id="live" class="widget">● LIVE</div>
- <div id="matchInfo" class="widget panel">ZONE 1 • ALIVE 48 • ELIMS 0</div>
-
- <div id="squad" class="widget panel">
-  <div id="squadTitle">ACTIVE PLAYER STATUS</div>
-  <div id="squadBody">SQUAD DATA NOT SET</div>
+ <div id="minimap" class="hud">
+  <img id="miniImage" alt="Mini map" hidden>
+  <div id="miniPlaceholder">MINI MAP</div>
+  <div id="zonebar"><span id="zoneText">ZONE 1</span><span id="zoneTimer">00:00</span></div>
  </div>
-
- <div id="facecam" class="widget panel">
-  <div id="facecamTitle">PLAYER FACE CAM</div>
-  <img id="facecamImage" alt="Player character">
-  <div id="facecamName">ACTIVE PLAYER</div>
+ <div id="brandMark" class="hud">POWERED BY VEXOIC</div>
+ <div id="topStats" class="hud">
+  <div class="stat" id="matchClock">12:00</div>
+  <div class="stat" id="matchKills">0 K</div>
+  <div class="stat" id="aliveCount">48</div>
  </div>
-
- <div id="scoreboard" class="widget panel">
-  <div class="score-title"><div>#</div><div>TEAM / PLAYERS</div><div style="text-align:center">K</div><div style="text-align:center">STATUS</div></div>
-  <div id="teams">CONNECTING...</div>
+ <div id="scoreboard" class="hud">
+  <div id="scoreHead"><span>#</span><span>TEAM NAME</span><span>ELIMS</span><span>TOTAL</span></div>
+  <div id="teams"></div>
  </div>
- <div id="footer" class="widget panel"><span id="footerText">PRIME • ESPORTS LIVE</span></div>
- <div id="map" class="widget panel">MAP: BERMUDA</div>
- <div id="elimination" class="widget"><div id="elimLogo"></div><div><div id="elimText">TEAM ELIMINATED</div><div id="elimName">TEAM NAME</div></div></div>
+ <div id="roster" class="hud">
+  <div class="rosterHead"><span id="rosterTeam">TEAM PLAYERS</span><span>ELIM</span></div>
+  <div id="rosterRows"></div>
+ </div>
+ <div id="activeHud" class="hud">
+  <div id="facecamBox">
+   <img id="facecamImage" alt="Player facecam" hidden>
+   <div id="facecamFallback">PLAYER FACE CAM</div>
+  </div>
+  <div id="playerInfo">
+   <div id="roleBar">RUSHER</div>
+   <div id="playerNameBar"><span id="activeName">ACTIVE PLAYER</span><span id="activeElim">ELIM 0</span></div>
+   <div id="hpTrack"><div id="hpFill"></div></div>
+   <div id="hpText">200/200</div>
+   <div id="activeDetails"><span id="weaponInfo">● 0</span><span id="activeTeam">TEAM</span><span id="activeMap">BERMUDA</span></div>
+  </div>
+ </div>
+ <div id="gameLabel" class="hud"><span id="gameNumber">GAME 1</span><small id="gameSubtitle">LIVE MATCH</small></div>
 </div>
 
 <div id="casterDesk">
- <div class="caster-top"><img id="orgLogo" alt="Organization Logo"><div id="orgName">PRIME BRODCAST STUDIO</div></div>
- <div class="caster-label">OFFICIAL CASTER DESK</div>
- <div class="caster-list">
-  <div class="caster-card"><img class="caster-photo" id="caster1Photo" alt="Caster 1"><div class="caster-name" id="caster1Name">CASTER 1</div><div class="caster-role">MAIN CASTER</div></div>
-  <div class="caster-card"><img class="caster-photo" id="caster2Photo" alt="Caster 2"><div class="caster-name" id="caster2Name">CASTER 2</div><div class="caster-role">CO-CASTER</div></div>
- </div>
- <div class="caster-bottom">PRIME • ESPORTS BROADCAST</div>
+ <div>VEXOIC • CASTER DESK</div>
+ <div id="casterNames"><div class="casterName" id="caster1">CASTER 1</div><div class="casterName" id="caster2">CASTER 2</div></div>
 </div>
-<div id="pointTableScreen"><img id="pointTableImage" alt="Live Point Table"></div>
-<div id="editor"><span id="editorLabel">LAYOUT EDITOR</span><button onclick="toggleEdit()">EDIT</button><button class="save" onclick="saveLayout()">SAVE</button><button class="close" onclick="resetLayout()">RESET</button></div>
+<div id="pointTableScreen"><img id="pointTableImage" alt="Point table"></div>
+<div id="editor">
+ <button onclick="toggleEdit()">EDIT</button>
+ <button class="save" onclick="saveLayout()">SAVE</button>
+ <button onclick="resetLayout()">RESET</button>
+</div>
 
 <script>
 const uid=new URLSearchParams(location.search).get("uid");
 const database="https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
-const teamBox=document.getElementById("teams");
-const previous={};
+const $=id=>document.getElementById(id);
 let busy=false;
-let hideTimer=null;
+let dragTarget=null,dragData=null;
+const widgets=[...document.querySelectorAll(".hud")];
 
-function safeUrl(value){const s=String(value||"").trim();return /^https?:\/\//i.test(s)?s:""}
-function setImage(id,url){const img=document.getElementById(id);const valid=safeUrl(url);img.src=valid||"";img.style.visibility=valid?"visible":"hidden"}
-function makeFallback(name){const d=document.createElement("div");d.className="fallback";d.textContent=String(name||"T").charAt(0).toUpperCase();return d}
-function makeLogo(team){
- const url=safeUrl(team.logo);
- if(url){const img=document.createElement("img");img.className="logo";img.src=url;img.onerror=()=>img.replaceWith(makeFallback(team.name));return img}
- return makeFallback(team.name)
+function safeUrl(v){
+ const s=String(v||"").trim();
+ return /^https?:\/\//i.test(s)?s:"";
 }
-function showElimination(team){
- const area=document.getElementById("elimination");
- document.getElementById("elimLogo").replaceChildren(makeLogo(team));
- document.getElementById("elimName").textContent=team.name||"TEAM";
- area.style.display="flex";clearTimeout(hideTimer);
- hideTimer=setTimeout(()=>area.style.display="none",4500)
-}
-
-function getPlayer(team,index){
- const n=index+1;
- let p=null;
- if(Array.isArray(team.players))p=team.players[index];
- else if(team.players&&typeof team.players==="object"){
-  p=team.players["player"+n]??team.players[n]??team.players[String(n)];
- }
- if(p==null)p=team["player"+n]??team["player"+n+"Data"]??{};
+function playerOf(team,i){
+ const n=i+1;
+ let p=Array.isArray(team.players)?team.players[i]:
+  (team.players&&typeof team.players==="object"?(team.players["player"+n]??team.players[n]):null);
+ if(p==null)p=team["player"+n]??{};
  if(typeof p==="string")p={name:p};
  if(!p||typeof p!=="object")p={};
-
- const hp=p.hp??p.HP??(Array.isArray(team.hp)?team.hp[index]:undefined)??team["hp"+n]??team["playerHP"+n]??team["player"+n+"HP"]??"—";
- const elim=p.elim??p.eliminations??p.kills??team["playerElim"+n]??team["elim"+n]??0;
-
  return {
   name:String(p.name??p.playerName??team["playerName"+n]??team["name"+n]??"PLAYER "+n),
-  hp:String(hp),
-  elim:String(elim)
+  hp:p.hp??p.HP??(Array.isArray(team.hp)?team.hp[i]:undefined)??team["hp"+n]??"—",
+  elim:p.elim??p.eliminations??p.kills??team["playerElim"+n]??team["elim"+n]??0,
+  role:p.role??"PLAYER"
  };
 }
-function makePlayerCard(player){
- const card=document.createElement("div");card.className="player-card";
- const name=document.createElement("div");name.className="player-name";name.textContent=player.name;
- const hp=document.createElement("div");hp.className="player-hp";hp.textContent=player.hp==="—"?"HP —":player.hp+" HP";
- const num=Number(player.hp);
- if(player.hp!=="—"&&Number.isFinite(num)){if(num<=0)hp.classList.add("zero");else if(num<=50)hp.classList.add("low")}
- const elim=document.createElement("div");elim.className="player-elim";elim.textContent="ELIM "+player.elim;
- card.append(name,hp,elim);return card;
+function logoNode(t){
+ const u=safeUrl(t.logo);
+ if(!u){
+  const d=document.createElement("div");
+  d.className="teamLogoFallback";
+  d.textContent=(t.name||"T").charAt(0).toUpperCase();
+  return d;
+ }
+ const im=document.createElement("img");
+ im.className="teamLogo";im.src=u;
+ im.onerror=()=>{
+  const d=document.createElement("div");
+  d.className="teamLogoFallback";
+  d.textContent=(t.name||"T").charAt(0).toUpperCase();
+  im.replaceWith(d);
+ };
+ return im;
 }
-function applyOverlaySettings(data){
- if(!data||typeof data!=="object")return;
- const org=String(data.organizationName||"PRIME BRODCAST STUDIO");
- document.getElementById("headerOrgName").textContent=org;
- document.getElementById("orgName").textContent=org;
- const logo=safeUrl(data.organizationLogo);
- const headerLogo=document.getElementById("headerLogo");
- if(logo){headerLogo.src=logo;headerLogo.style.display="block"}
- else{headerLogo.removeAttribute("src");headerLogo.style.display="none"}
- document.getElementById("footerText").textContent=String(data.footerText||"PRIME • ESPORTS LIVE");
- const board=document.getElementById("scoreboard");
- const pos=String(data.scoreboardPosition||"TOP RIGHT").toLowerCase().replace(/\s+/g,"-");
- const size=String(data.scoreboardSize||"NORMAL").toLowerCase();
- board.classList.remove("pos-top-left","pos-middle-left","pos-bottom-left","pos-top-right","pos-middle-right","pos-bottom-right","size-small","size-normal","size-large");
- board.classList.add("pos-"+pos,"size-"+size);
-}
-function render(data){
- if(!data){teamBox.textContent="NO TEAM DATA FOUND";return}
- const list=(Array.isArray(data)?data:Object.values(data)).filter(t=>t&&typeof t==="object").map((t,i)=>({...t,_original:i})).sort((a,b)=>Number(b.kills||0)-Number(a.kills||0));
- if(!list.length){teamBox.textContent="NO TEAM DATA FOUND";return}
- const now={};
- list.forEach(t=>{const key=String(t.name||t._original);now[key]=!!t.eliminated;if(now[key]&&!previous[key])showElimination(t)});
- Object.keys(previous).forEach(k=>delete previous[k]);Object.assign(previous,now);
- teamBox.replaceChildren();
- list.slice(0,12).forEach((t,i)=>{
-  const row=document.createElement("div");row.className="team"+(t.eliminated?" out":"");
-  const head=document.createElement("div");head.className="team-head";
-  const rank=document.createElement("div");rank.className="rank";rank.textContent=String(i+1).padStart(2,"0");
-  const identity=document.createElement("div");identity.className="identity";identity.appendChild(makeLogo(t));
-  const name=document.createElement("div");name.className="name";name.textContent=t.name||"TEAM "+(i+1);identity.appendChild(name);
-  const kills=document.createElement("div");kills.className="kills";kills.textContent=Number(t.kills||0);
-  const status=document.createElement("div");status.className="status";status.textContent=t.eliminated?"ELIMINATED":"● LIVE";
-  head.append(rank,identity,kills,status);
-  const players=document.createElement("div");players.className="player-grid";
-  for(let p=0;p<4;p++)players.appendChild(makePlayerCard(getPlayer(t,p)));
-  row.append(head,players);teamBox.appendChild(row);
+function renderTeams(data){
+ const box=$("teams");box.replaceChildren();
+ const list=(Array.isArray(data)?data:Object.values(data||{}))
+  .filter(x=>x&&typeof x==="object")
+  .sort((a,b)=>Number(b.kills||0)-Number(a.kills||0)).slice(0,12);
+ list.forEach((t,i)=>{
+  const row=document.createElement("div");
+  row.className="teamRow"+(t.eliminated?" out":"");
+  const rank=document.createElement("div");rank.className="teamRank";rank.textContent=i+1;
+  const id=document.createElement("div");id.className="teamIdentity";id.append(logoNode(t));
+  const name=document.createElement("span");name.className="teamName";name.textContent=t.name||"TEAM "+(i+1);id.append(name);
+  const kills=document.createElement("div");kills.className="teamKills";kills.textContent=Number(t.kills||0);
+  const total=document.createElement("div");total.className="teamTotal";total.textContent=t.total??t.points??"—";
+  row.append(rank,id,kills,total);box.append(row);
  });
+ if(!list.length)box.textContent="WAITING FOR TEAMS";
 }
-function renderMatchInfo(data,teamsData){
- const d=data||{};
- document.getElementById("match").textContent=String(d.game||"GAME 1").toUpperCase();
- document.getElementById("map").textContent="MAP: "+String(d.map||"BERMUDA").toUpperCase();
- document.getElementById("matchInfo").textContent=String(d.zone||"ZONE 1").toUpperCase()+" • ALIVE "+(d.alive??48)+" • ELIMS "+(d.elims??0);
- const squad=Array.isArray(d.squad)?d.squad:[];
- const body=document.getElementById("squadBody");body.replaceChildren();
- const allTeams=Array.isArray(teamsData)?teamsData:Object.values(teamsData||{});
- squad.slice(0,4).forEach((p,i)=>{
-  p=p&&typeof p==="object"?p:{name:String(p||"")};
-  const playerName=String(p.name||p.playerName||"PLAYER "+(i+1));
-  let hp=p.hp??p.HP;
-  const maxHp=Math.max(1,Number(p.maxHp||p.maxHP||200));
-  const elim=p.elim??p.eliminations??p.kills??0;
-  if(hp==null){
-   for(const team of allTeams){
-    if(!team)continue;
-    for(let j=0;j<4;j++){
-     const tp=getPlayer(team,j);
-     if(tp.name===playerName){hp=tp.hp;break}
-    }
-    if(hp!=null)break;
-   }
-  }
-  const valid=hp!==undefined&&hp!==null&&hp!==""&&hp!=="—"&&Number.isFinite(Number(hp));
-  const value=valid?Math.max(0,Number(hp)):0;
-  const percent=valid?Math.max(0,Math.min(100,value/maxHp*100)):0;
-  const card=document.createElement("div");card.className="active-player";
-  const role=document.createElement("div");role.className="active-role";role.textContent=String(p.role||"PLAYER").toUpperCase();
-  const name=document.createElement("div");name.className="active-name";name.textContent=playerName;
-  const elimination=document.createElement("div");elimination.className="active-elim";elimination.textContent="ELIM "+String(elim);
-  const track=document.createElement("div");track.className="hp-track";
-  const fill=document.createElement("div");fill.className="hp-fill";fill.style.width=percent+"%";
-  if(valid&&value<=0)fill.classList.add("zero");else if(valid&&value<=50)fill.classList.add("low");
-  track.appendChild(fill);
-  const number=document.createElement("div");number.className="hp-number";number.textContent=valid?value+"/"+maxHp:"HP —";
-  card.append(role,name,elimination,track,number);body.appendChild(card);
+function renderRoster(d,teams){
+ let squad=Array.isArray(d.squad)?d.squad:[];
+ if(!squad.length){
+  const all=Array.isArray(teams)?teams:Object.values(teams||{});
+  const chosen=all.find(t=>t&&t.active)||all[0];
+  if(chosen)squad=[0,1,2,3].map(i=>playerOf(chosen,i));
+ }
+ $("rosterRows").replaceChildren();
+ squad.slice(0,4).forEach((raw,i)=>{
+  const p=typeof raw==="string"?{name:raw}:raw||{};
+  const row=document.createElement("div");row.className="rosterRow";
+  const n=document.createElement("div");n.className="rosterNo";n.textContent=i+1;
+  const name=document.createElement("div");name.className="rosterName";name.textContent=p.name||p.playerName||"PLAYER "+(i+1);
+  const elim=document.createElement("div");elim.className="rosterElim";elim.textContent=p.elim??p.kills??0;
+  row.append(n,name,elim);$("rosterRows").append(row);
  });
- if(!squad.length)body.textContent="SQUAD DATA NOT SET";
+ $("rosterTeam").textContent=d.teamName||d.team||"TEAM PLAYERS";
+}
+function renderMatch(d,teams){
+ d=d||{};
+ $("zoneText").textContent=String(d.zone||"ZONE 1").toUpperCase();
+ $("zoneTimer").textContent=d.zoneTimer||d.zoneTime||"00:00";
+ $("matchClock").textContent=d.clock||d.time||"12:00";
+ $("matchKills").textContent=String(d.elims??d.kills??0)+" K";
+ $("aliveCount").textContent=String(d.alive??48);
+ $("gameNumber").textContent=String(d.game||"GAME 1").toUpperCase();
+ $("gameSubtitle").textContent=String(d.subtitle||"LIVE MATCH").toUpperCase();
+ $("activeMap").textContent=String(d.map||"BERMUDA").toUpperCase();
 
- const active=d.activePlayer||d.squad?.[0]||{};
- const activeName=typeof active==="string"?active:(active.name||active.playerName||"ACTIVE PLAYER");
- document.getElementById("facecamName").textContent=String(activeName).toUpperCase();
- const image=safeUrl(d.facecamImage||d.playerImage||d.characterImage);
- setImage("facecamImage",image);
-}
-function renderCaster(data){
- if(!data||typeof data!=="object")return;
- document.getElementById("orgName").textContent=data.organizationName||"PRIME BRODCAST STUDIO";
- setImage("orgLogo",data.organizationLogo);
- document.getElementById("caster1Name").textContent=data.caster1Name||"CASTER 1";
- document.getElementById("caster2Name").textContent=data.caster2Name||"CASTER 2";
- setImage("caster1Photo",data.caster1Photo);setImage("caster2Photo",data.caster2Photo);
-}
-function setMode(mode,pointUrl){
- const current=String(mode||"MATCH").toUpperCase();
- const caster=current==="CASTER",points=current==="POINTS";
- document.body.classList.toggle("caster-mode",caster);
- document.getElementById("casterDesk").style.display=caster?"flex":"none";
- const screen=document.getElementById("pointTableScreen");
- const img=document.getElementById("pointTableImage");
- screen.style.display=points?"flex":"none";
- if(points){const url=safeUrl(pointUrl);if(url){if(img.src!==url)img.src=url;img.style.display="block"}else{img.removeAttribute("src");img.style.display="none"}}
- else img.removeAttribute("src");
+ const mini=safeUrl(d.minimapImage||d.mapImage);
+ if(mini){
+  $("miniImage").src=mini;$("miniImage").hidden=false;
+  $("miniPlaceholder").style.display="none";
+ }else{
+  $("miniImage").hidden=true;$("miniPlaceholder").style.display="grid";
+ }
+
+ const squad=Array.isArray(d.squad)?d.squad:[];
+ let active=d.activePlayer||squad[0]||{};
+ if(typeof active==="string")active={name:active};
+ $("activeName").textContent=String(active.name||active.playerName||"ACTIVE PLAYER").toUpperCase();
+ $("activeElim").textContent="ELIM "+String(active.elim??active.kills??0);
+ $("roleBar").textContent=String(active.role||"RUSHER").toUpperCase();
+
+ const hp=Number(active.hp??active.HP??200);
+ const max=Math.max(1,Number(active.maxHp??active.maxHP??200));
+ const valid=Number.isFinite(hp);
+ const shown=valid?Math.max(0,hp):0;
+ $("hpFill").style.width=(valid?Math.max(0,Math.min(100,shown/max*100)):0)+"%";
+ $("hpText").textContent=valid?shown+"/"+max:"HP —";
+ $("weaponInfo").textContent="● "+String(active.weapon||active.ammo||0);
+ $("activeTeam").textContent=String(d.teamName||d.team||"TEAM").toUpperCase();
+
+ const face=safeUrl(d.facecamImage||d.playerImage||d.characterImage||active.facecamImage);
+ if(face){
+  $("facecamImage").src=face;$("facecamImage").hidden=false;
+  $("facecamFallback").style.display="none";
+ }else{
+  $("facecamImage").hidden=true;$("facecamFallback").style.display="grid";
+ }
+ renderRoster(d,teams);
 }
 async function getJSON(path){
  const r=await fetch(database+path+".json?ts="+Date.now(),{cache:"no-store"});
  if(!r.ok)throw Error("Firebase "+r.status);
  return r.json();
 }
+function setMode(mode,url){
+ const m=String(mode||"MATCH").toUpperCase();
+ const caster=m==="CASTER",points=m==="POINTS";
+ $("casterDesk").style.display=caster?"flex":"none";
+ $("pointTableScreen").style.display=points?"flex":"none";
+ $("canvas").style.display=caster||points?"none":"block";
+ $("editor").style.display=caster||points?"none":"flex";
+ if(points){
+  const u=safeUrl(url);
+  if(u)$("pointTableImage").src=u;
+ }
+}
 async function update(){
- if(!uid){teamBox.textContent="UID MISSING";return}
- if(!/^[a-zA-Z0-9_-]+$/.test(uid)){teamBox.textContent="INVALID UID";return}
+ if(!uid){$("teams").textContent="UID MISSING";return}
+ if(!/^[a-zA-Z0-9_-]+$/.test(uid)){$("teams").textContent="INVALID UID";return}
  if(busy)return;
  busy=true;
  try{
-  const base="publicBroadcast/"+encodeURIComponent(uid)+"/";
-  const results=await Promise.all([
-   getJSON(base+"teams"),getJSON(base+"screenMode"),getJSON(base+"casterDesk"),
-   getJSON(base+"pointTableUrl"),getJSON(base+"overlaySettings"),getJSON(base+"matchInfo")
+  const b="publicBroadcast/"+encodeURIComponent(uid)+"/";
+  const r=await Promise.all([
+   getJSON(b+"teams"),getJSON(b+"screenMode"),
+   getJSON(b+"casterDesk"),getJSON(b+"pointTableUrl"),
+   getJSON(b+"matchInfo"),getJSON(b+"overlaySettings")
   ]);
-  render(results[0]);renderCaster(results[2]);applyOverlaySettings(results[4]);
-  renderMatchInfo(results[5],results[0]);setMode(results[1]||"MATCH",results[3]);
- }catch(e){console.log("Overlay update:",e);teamBox.textContent="CONNECTION ERROR"}
- finally{busy=false}
+  renderTeams(r[0]);renderMatch(r[4],r[0]);
+  if(r[2]){
+   $("caster1").textContent=r[2].caster1Name||"CASTER 1";
+   $("caster2").textContent=r[2].caster2Name||"CASTER 2";
+  }
+  if(r[5]&&r[5].organizationName){
+   $("brandMark").textContent="POWERED BY "+r[5].organizationName.toUpperCase();
+  }
+  setMode(r[1]||"MATCH",r[3]);
+ }catch(e){
+  console.log("VEXOIC overlay:",e);
+  $("teams").textContent="CONNECTION ERROR";
+ }finally{busy=false}
 }
 
-/* DRAG + RESIZE */
-const widgets=[...document.querySelectorAll(".widget")];
-function addHandles(){
- widgets.forEach(el=>{
-  if(el.querySelector(".resize"))return;
-  const h=document.createElement("div");h.className="resize";el.appendChild(h);
-  h.addEventListener("pointerdown",e=>{
-   if(!document.body.classList.contains("editing"))return;
-   e.preventDefault();e.stopPropagation();
-   const x=e.clientX,y=e.clientY,w=el.offsetWidth,ht=el.offsetHeight;
-   function move(ev){el.style.width=Math.max(55,w+ev.clientX-x)+"px";el.style.height=Math.max(28,ht+ev.clientY-y)+"px"}
-   function end(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",end)}
-   window.addEventListener("pointermove",move);window.addEventListener("pointerup",end);
-  });
-  el.addEventListener("pointerdown",e=>{
-   if(!document.body.classList.contains("editing")||e.target.classList.contains("resize")||e.target.closest("button"))return;
-   e.preventDefault();const x=e.clientX,y=e.clientY,l=el.offsetLeft,t=el.offsetTop;
-   function move(ev){el.style.left=l+ev.clientX-x+"px";el.style.top=t+ev.clientY-y+"px";el.style.right="auto";el.style.bottom="auto";el.style.transform="none"}
-   function end(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",end)}
-   window.addEventListener("pointermove",move);window.addEventListener("pointerup",end);
-  });
- });
-}
+/* DRAG AND SAVE LAYOUT */
 function toggleEdit(){
  document.body.classList.toggle("editing");
- document.getElementById("editorLabel").textContent=document.body.classList.contains("editing")?"DRAG OR RESIZE":"LAYOUT EDITOR";
 }
+widgets.forEach(el=>{
+ el.addEventListener("pointerdown",e=>{
+  if(!document.body.classList.contains("editing"))return;
+  if(e.target.closest("#editor"))return;
+  dragTarget=el;
+  const rect=el.getBoundingClientRect();
+  dragData={x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
+  el.setPointerCapture(e.pointerId);
+ });
+ el.addEventListener("pointermove",e=>{
+  if(!dragTarget||dragTarget!==el||!dragData)return;
+  el.style.left=(dragData.left+e.clientX-dragData.x)+"px";
+  el.style.top=(dragData.top+e.clientY-dragData.y)+"px";
+  el.style.right="auto";el.style.bottom="auto";el.style.transform="none";
+ });
+ el.addEventListener("pointerup",()=>{
+  dragTarget=null;dragData=null;
+ });
+});
 function saveLayout(){
  const layout={};
- widgets.forEach(el=>{layout[el.id]={left:el.style.left,top:el.style.top,right:el.style.right,bottom:el.style.bottom,width:el.style.width,height:el.style.height,transform:el.style.transform}});
- localStorage.setItem("prime_broadcast_layout",JSON.stringify(layout));
+ widgets.forEach(el=>{
+  layout[el.id]={left:el.style.left,top:el.style.top,right:el.style.right,bottom:el.style.bottom,transform:el.style.transform};
+ });
+ localStorage.setItem("vexoic_spectator_layout",JSON.stringify(layout));
  alert("LAYOUT SAVED");
 }
 function loadLayout(){
- try{const layout=JSON.parse(localStorage.getItem("prime_broadcast_layout")||"{}");widgets.forEach(el=>{if(layout[el.id])Object.assign(el.style,layout[el.id])})}catch(e){}
+ try{
+  const data=JSON.parse(localStorage.getItem("vexoic_spectator_layout")||"{}");
+  widgets.forEach(el=>{if(data[el.id])Object.assign(el.style,data[el.id])});
+ }catch(e){}
 }
 function resetLayout(){
- if(!confirm("Reset layout to default?"))return;
- localStorage.removeItem("prime_broadcast_layout");location.reload();
+ if(confirm("Reset layout?")){
+  localStorage.removeItem("vexoic_spectator_layout");
+  location.reload();
+ }
 }
-document.querySelectorAll("[data-edit]").forEach(el=>{
- el.addEventListener("dblclick",()=>{
-  if(!document.body.classList.contains("editing"))return;
-  const value=prompt("Enter new text",el.textContent.trim());
-  if(value!==null)el.textContent=value;
- });
-});
-loadLayout();addHandles();update();setInterval(update,500);
+loadLayout();
+update();
+setInterval(update,1000);
 </script>
 </body>
 </html>
