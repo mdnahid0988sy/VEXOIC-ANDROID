@@ -101,7 +101,13 @@ public class MainActivity extends Activity {
         return d;
     }
 
+    // PAGE + BOTTOM NAVIGATION
+
     private void startPage(String title) {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(1);
+        root.setBackgroundColor(BG);
+
         page = new LinearLayout(this);
         page.setOrientation(1);
         page.setPadding(dp(15),dp(15),dp(15),dp(25));
@@ -111,7 +117,56 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.addView(page);
-        setContentView(scroll);
+
+        root.addView(scroll,
+            new LinearLayout.LayoutParams(-1,0,1));
+
+        if (hasAccess()) {
+            root.addView(createBottomNavigation(),
+                new LinearLayout.LayoutParams(-1,dp(64)));
+        }
+
+        setContentView(root);
+    }
+
+    private LinearLayout createBottomNavigation() {
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(0);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(dp(4),dp(5),dp(4),dp(5));
+        nav.setBackgroundColor(Color.rgb(17,17,24));
+
+        addNavItem(nav,"⌂\nHOME",() -> {
+            if (isAdmin()) adminDashboard();
+            else userDashboard();
+        });
+
+        addNavItem(nav,"●\nBROADCAST",() -> {
+            if (isAdmin()) broadcastStudio();
+            else openOfficialOverlay();
+        });
+
+        addNavItem(nav,"♛\nCASTER",() -> organizationCasterDesk());
+
+        addNavItem(nav,"☻\nACCOUNT",() -> accountScreen());
+
+        return nav;
+    }
+
+    private void addNavItem(LinearLayout nav,String title,Runnable action) {
+        TextView item = new TextView(this);
+        item.setText(title);
+        item.setTextColor(GOLD);
+        item.setTextSize(11);
+        item.setGravity(Gravity.CENTER);
+        item.setTypeface(null,1);
+        item.setPadding(dp(2),dp(5),dp(2),dp(5));
+        item.setBackground(shape(Color.rgb(17,17,24),0));
+
+        nav.addView(item,
+            new LinearLayout.LayoutParams(0,-1,1));
+
+        item.setOnClickListener(v -> action.run());
     }
 
     // PREMIUM APP OWNER PROFILE
@@ -647,12 +702,13 @@ public class MainActivity extends Activity {
                 });
         });
 
-        Button reset = button("END MATCH / RESET",RED,page);
-        reset.setOnClickListener(v -> confirmReset(false));
+        Button reset = button("END MATCH / RESET",RED,page);        reset.setOnClickListener(v -> confirmReset(false));
 
         Button clear = button("END TOURNAMENT / CLEAR ALL",CARD,page);
         clear.setOnClickListener(v -> confirmReset(true));
-    }    // LOAD TEAMS
+    }
+
+    // LOAD TEAMS
 
     private void loadTeams() {
         myTeams().addListenerForSingleValueEvent(
@@ -1280,5 +1336,47 @@ public class MainActivity extends Activity {
         Button back = button("BACK TO CASTER DESK",CARD,page);
         back.setOnClickListener(v -> organizationCasterDesk());
     }
+
+    // ACCOUNT SCREEN
+
+    private void accountScreen() {
+        FirebaseUser user = auth.getCurrentUser();
+
+        if (user == null) {
+            loginScreen();
+            return;
+        }
+
+        startPage("ACCOUNT");
+
+        addOwnerCard();
+
+        card("ACCOUNT EMAIL",
+            user.getEmail() == null ? "No email" : user.getEmail(),
+            GOLD);
+
+        card("ACCOUNT TYPE",
+            isAdmin() ? "ADMINISTRATOR" : "LIVE VIEWER",
+            RED);
+
+        Button copy = button("COPY OVERLAY URL",GOLD,page);
+        copy.setOnClickListener(v -> copyOverlayUrl());
+
+        if (isAdmin()) {
+            Button studio = button("OPEN BROADCAST STUDIO",RED,page);
+            studio.setOnClickListener(v -> broadcastStudio());
+        } else {
+            Button live = button("WATCH OFFICIAL LIVE",RED,page);
+            live.setOnClickListener(v -> openOfficialOverlay());
+        }
+
+        Button caster = button("OPEN CASTER DESK",CARD,page);
+        caster.setOnClickListener(v -> organizationCasterDesk());
+
+        Button logout = button("LOG OUT",CARD,page);
+        logout.setOnClickListener(v -> {
+            auth.signOut();
+            loginScreen();
+        });
+    }
 }
-    
