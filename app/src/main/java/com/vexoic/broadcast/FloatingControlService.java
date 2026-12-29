@@ -29,7 +29,8 @@ public class FloatingControlService extends Service {
 
     private WindowManager wm;
     private View overlay;
-    private TextView collapsedView, statusText;
+    private ImageView collapsedView;
+    private TextView statusText;
     private WindowManager.LayoutParams panelParams;
     private LinearLayout teamContainer;
 
@@ -280,12 +281,6 @@ public class FloatingControlService extends Service {
             })
             .create();
 
-        if (Build.VERSION.SDK_INT >= 26) {
-            dialog.getWindow();
-            dialog.getWindow();
-        }
-
-        dialog.getWindow();
         dialog.show();
 
         if (dialog.getWindow() != null &&
@@ -418,18 +413,25 @@ public class FloatingControlService extends Service {
         }
     }
 
+    // UPDATED: V BUTTON REPLACED WITH APP LOGO
+
     private void collapsePanel() {
         if (overlay == null || collapsedView != null) return;
+
         try {
             wm.removeView(overlay);
 
-            collapsedView = new TextView(this);
-            collapsedView.setText("V");
-            collapsedView.setTextColor(Color.WHITE);
-            collapsedView.setTextSize(18);
-            collapsedView.setTypeface(null,Typeface.BOLD);
-            collapsedView.setGravity(Gravity.CENTER);
-            collapsedView.setBackground(bg(0xffd71935,0xffffc52b));
+            collapsedView = new ImageView(this);
+
+            collapsedView.setImageDrawable(
+                getPackageManager().getApplicationIcon(getPackageName())
+            );
+
+            collapsedView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            collapsedView.setPadding(dp(7),dp(7),dp(7),dp(7));
+            collapsedView.setBackground(
+                bg(0xffd71935,0xffffc52b)
+            );
 
             WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 dp(48),dp(48),overlayType(),
@@ -443,13 +445,19 @@ public class FloatingControlService extends Service {
 
             wm.addView(collapsedView,p);
             collapsedView.setOnClickListener(v -> expandPanel());
+
         } catch (Exception e) {
-            Toast.makeText(this,"Minimize failed",Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                this,
+                "Minimize failed: "+e.getMessage(),
+                Toast.LENGTH_SHORT
+            ).show();
         }
     }
 
     private void expandPanel() {
         if (collapsedView == null || overlay == null) return;
+
         try {
             wm.removeView(collapsedView);
             collapsedView = null;
