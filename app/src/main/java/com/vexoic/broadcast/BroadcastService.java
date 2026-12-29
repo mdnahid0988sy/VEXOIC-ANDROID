@@ -17,7 +17,8 @@ public class BroadcastService extends Service {
     public static final String EXTRA_RESULT_CODE = "resultCode";
     public static final String EXTRA_RESULT_DATA = "resultData";
 
-    private static final String CHANNEL_ID = "vexoic_broadcast";
+    private static final String CHANNEL_ID = "prime_arena_broadcast";
+    private static final int NOTIFICATION_ID = 1001;
 
     private MediaProjection projection;
 
@@ -28,7 +29,7 @@ public class BroadcastService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "VEXOIC Broadcast",
+                "PRIME ARENA Broadcast",
                 NotificationManager.IMPORTANCE_LOW
             );
 
@@ -45,10 +46,16 @@ public class BroadcastService extends Service {
             return START_NOT_STICKY;
         }
 
-        Notification notification = new Notification.Builder(
-            this, CHANNEL_ID
-        )
-            .setContentTitle("VEXOIC")
+        Notification.Builder builder;
+
+        if (Build.VERSION.SDK_INT >= 26) {
+            builder = new Notification.Builder(this, CHANNEL_ID);
+        } else {
+            builder = new Notification.Builder(this);
+        }
+
+        Notification notification = builder
+            .setContentTitle("PRIME ARENA")
             .setContentText("Screen Capture Service Active")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .setOngoing(true)
@@ -56,12 +63,12 @@ public class BroadcastService extends Service {
 
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(
-                1001,
+                NOTIFICATION_ID,
                 notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
             );
         } else {
-            startForeground(1001, notification);
+            startForeground(NOTIFICATION_ID, notification);
         }
 
         int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
