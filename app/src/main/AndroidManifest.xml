@@ -11,8 +11,8 @@
         android:allowBackup="true"
         android:usesCleartextTraffic="true"
         android:label="PRIME BRODCAST STUDIO"
-        android:icon="@drawable/vexoic_logo"
-        android:roundIcon="@drawable/vexoic_logo"
+        android:icon="@drawable/prime_logo"
+        android:roundIcon="@drawable/prime_logo"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
