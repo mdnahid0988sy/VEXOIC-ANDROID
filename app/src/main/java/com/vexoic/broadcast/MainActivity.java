@@ -141,10 +141,7 @@ public class MainActivity extends Activity {
             else userDashboard();
         });
 
-        addNavItem(nav,"●\nBROADCAST",() -> {
-            if (isAdmin()) broadcastStudio();
-            else openOfficialOverlay();
-        });
+        addNavItem(nav,"●\nBROADCAST",() -> broadcastStudio());
 
         addNavItem(nav,"♛\nCASTER",() -> organizationCasterDesk());
 
@@ -326,22 +323,27 @@ public class MainActivity extends Activity {
         return auth.getCurrentUser() != null;
     }
 
+    private String currentUid() {
+        FirebaseUser u = auth.getCurrentUser();
+        return u == null ? "" : u.getUid();
+    }
+
     private DatabaseReference organizationRef() {
-        return db.child("organizations").child(ADMIN_UID);
+        return db.child("organizations").child(currentUid());
     }
 
     private DatabaseReference myTeams() {
-        return db.child("users").child(ADMIN_UID)
+        return db.child("users").child(currentUid())
             .child("broadcast").child("teams");
     }
 
     private DatabaseReference publicTeams() {
         return db.child("publicBroadcast")
-            .child(ADMIN_UID).child("teams");
+            .child(currentUid()).child("teams");
     }
 
     private DatabaseReference publicBroadcastRef() {
-        return db.child("publicBroadcast").child(ADMIN_UID);
+        return db.child("publicBroadcast").child(currentUid());
     }
 
     private DatabaseReference matchInfoRef() {
@@ -354,7 +356,7 @@ public class MainActivity extends Activity {
     }
 
     private String getOverlayUrl() {
-        return OVERLAY_BASE + ADMIN_UID;
+        return OVERLAY_BASE + currentUid();
     }
 
     private void copyOverlayUrl() {
@@ -472,14 +474,8 @@ public class MainActivity extends Activity {
         card("WELCOME BACK",u.getEmail(),RED);
         card("YOUR ACCESS","LIVE BROADCAST VIEWER",GOLD);
 
-        Button watch = button("WATCH OFFICIAL LIVE",RED,page);
-        watch.setOnClickListener(v -> openOfficialOverlay());
-
-        Button caster = button("VIEW CASTER DESK",GOLD,page);
-        caster.setOnClickListener(v -> organizationCasterDesk());
-
-        Button copy = button("COPY LIVE OVERLAY URL",CARD,page);
-        copy.setOnClickListener(v -> copyOverlayUrl());
+        Button studio = button("OPEN MY BROADCAST STUDIO",RED,page);
+        studio.setOnClickListener(v -> broadcastStudio());
 
         Button logout = button("LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
@@ -577,21 +573,18 @@ public class MainActivity extends Activity {
     // BROADCAST STUDIO
 
     private void broadcastStudio() {
-        if (!isAdmin()) {
-            userDashboard();
+        if (!hasAccess()) {
+            loginScreen();
             return;
         }
 
-        startPage("VEXOIC BROADCAST STUDIO");
+        startPage("PRIME ARENA BROADCAST STUDIO");
 
-        card("12 TEAM CONTROL",
-            "Official Admin Team Data",GOLD);
+        card("MY 12 TEAM CONTROL",
+            "Your personal broadcast team data",GOLD);
 
-        Button copyOverlay = button("COPY OFFICIAL OVERLAY URL",GOLD,page);
+        Button copyOverlay = button("COPY MY OVERLAY URL",GOLD,page);
         copyOverlay.setOnClickListener(v -> copyOverlayUrl());
-
-        Button caster = button("ORGANIZATION & CASTER DESK",RED,page);
-        caster.setOnClickListener(v -> organizationCasterDesk());
 
         status = label("Loading teams...",13,WHITE);
         page.addView(status);
@@ -614,16 +607,13 @@ public class MainActivity extends Activity {
         Button save = button("SAVE ALL 12 TEAMS",RED,page);
         save.setOnClickListener(v -> saveTeams());
 
-        Button back = button("BACK",CARD,page);
-        back.setOnClickListener(v -> adminDashboard());
-
         loadTeams();
     }
 
     // MATCH GAME AND MAP
 
     private void addMatchControls() {
-        if (!isAdmin()) return;
+        if (!hasAccess()) return;
 
         card("MATCH SETTINGS","Select current game and map",GOLD);
 
@@ -684,9 +674,7 @@ public class MainActivity extends Activity {
         saveMatch.setOnClickListener(v -> {
             Map<String,Object> data = new HashMap<>();
             data.put("game",gameSpinner.getSelectedItem().toString());
-            data.put("map",mapSpinner.getSelectedItem().toString());
-
-            saveMatch.setEnabled(false);
+            data.put("map",mapSpinner.getSelectedItem().toString());            saveMatch.setEnabled(false);
             saveMatch.setText("SAVING...");
 
             matchInfoRef().updateChildren(data)
@@ -702,10 +690,13 @@ public class MainActivity extends Activity {
                 });
         });
 
-        Button reset = button("END MATCH / RESET",RED,page);        reset.setOnClickListener(v -> confirmReset(false));
+        if (isAdmin()) {
+            Button reset = button("END MATCH / RESET",RED,page);
+            reset.setOnClickListener(v -> confirmReset(false));
 
-        Button clear = button("END TOURNAMENT / CLEAR ALL",CARD,page);
-        clear.setOnClickListener(v -> confirmReset(true));
+            Button clear = button("END TOURNAMENT / CLEAR ALL",CARD,page);
+            clear.setOnClickListener(v -> confirmReset(true));
+        }
     }
 
     // LOAD TEAMS
@@ -855,10 +846,7 @@ public class MainActivity extends Activity {
     // SAVE TEAM
 
     private void saveSingleTeam(int index,Button saveButton) {
-        if (!isAdmin()) {
-            toast("Admin only");
-            return;
-        }
+        if (!hasAccess()) return;
 
         Team t = teams.get(index);
 
@@ -904,7 +892,7 @@ public class MainActivity extends Activity {
 
         view.setTextColor(t.eliminated ? RED : GOLD);
 
-        if (!isAdmin()) return;
+        if (!hasAccess()) return;
 
         Map<String,Object> data = new HashMap<>();
         data.put("kills",t.kills);
@@ -1049,12 +1037,9 @@ public class MainActivity extends Activity {
     // SAVE ALL TEAMS
 
     private void saveTeams() {
-        if (!isAdmin()) {
-            toast("Admin only");
-            return;
-        }
+        if (!hasAccess()) return;
 
-        status.setText("Saving all teams...");
+        status.setText("Saving your teams...");
         ArrayList<Map<String,Object>> data = new ArrayList<>();
 
         for (Team t:teams) {
@@ -1158,11 +1143,9 @@ public class MainActivity extends Activity {
         live.setGravity(Gravity.CENTER);
         page.addView(live);
 
-        if (isAdmin()) {
-            Button edit = button(
-                "EDIT ORGANIZATION & CASTERS",RED,page);
-            edit.setOnClickListener(v -> organizationCasterEdit());
-        }
+        Button edit = button(
+            "EDIT MY ORGANIZATION & CASTERS",RED,page);
+        edit.setOnClickListener(v -> organizationCasterEdit());
 
         Button refresh = button("REFRESH DATA",CARD,page);
         refresh.setOnClickListener(v -> organizationCasterDesk());
@@ -1253,8 +1236,8 @@ public class MainActivity extends Activity {
     // EDIT ORGANIZATION
 
     private void organizationCasterEdit() {
-        if (!isAdmin()) {
-            toast("শুধু Admin Caster Desk পরিবর্তন করতে পারবে");
+        if (!hasAccess()) {
+            loginScreen();
             return;
         }
 
@@ -1289,10 +1272,7 @@ public class MainActivity extends Activity {
         Button save = button("SAVE / UPDATE",RED,page);
 
         save.setOnClickListener(v -> {
-            if (!isAdmin()) {
-                toast("Admin only");
-                return;
-            }
+            if (!hasAccess()) return;
 
             Map<String,Object> data = new HashMap<>();
 
@@ -1356,22 +1336,14 @@ public class MainActivity extends Activity {
             GOLD);
 
         card("ACCOUNT TYPE",
-            isAdmin() ? "ADMINISTRATOR" : "LIVE VIEWER",
+            isAdmin() ? "ADMINISTRATOR" : "BROADCAST USER",
             RED);
 
         Button copy = button("COPY OVERLAY URL",GOLD,page);
         copy.setOnClickListener(v -> copyOverlayUrl());
 
-        if (isAdmin()) {
-            Button studio = button("OPEN BROADCAST STUDIO",RED,page);
-            studio.setOnClickListener(v -> broadcastStudio());
-        } else {
-            Button live = button("WATCH OFFICIAL LIVE",RED,page);
-            live.setOnClickListener(v -> openOfficialOverlay());
-        }
-
-        Button caster = button("OPEN CASTER DESK",CARD,page);
-        caster.setOnClickListener(v -> organizationCasterDesk());
+        Button studio = button("OPEN MY BROADCAST STUDIO",RED,page);
+        studio.setOnClickListener(v -> broadcastStudio());
 
         Button logout = button("LOG OUT",CARD,page);
         logout.setOnClickListener(v -> {
