@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -52,22 +53,17 @@ html,body{
  font-weight:1000;border:1px solid #fff
 }
 
-/* EXTRA LARGE TEAM LIST */
+/* TEAM LIST */
 #scoreboard{
- right:1%;
- top:7%;
- width:48%;
- max-width:850px;
- min-width:350px;
+ right:1%;top:7%;width:48%;
+ max-width:850px;min-width:350px;
  transform:scale(var(--teamlist-scale,1));
- transform-origin:top right;
- overflow:visible
+ transform-origin:top right;overflow:visible
 }
 #scoreHead{
  display:grid;
  grid-template-columns:55px minmax(0,1fr) 85px 95px;
- gap:6px;padding:12px;
- background:#0876b9;
+ gap:6px;padding:12px;background:#0876b9;
  font-size:clamp(16px,1.8vw,25px);
  font-weight:1000;text-align:center
 }
@@ -77,30 +73,23 @@ html,body{
  gap:6px;align-items:center;
  min-height:clamp(55px,7vh,75px);
  padding:8px 12px;margin-top:5px;
- background:linear-gradient(
-  90deg,
-  rgba(255,210,22,.96) 0 55px,
-  rgba(181,23,27,.94) 55px 100%
- );
+ background:linear-gradient(90deg,
+ rgba(255,210,22,.96) 0 55px,
+ rgba(181,23,27,.94) 55px 100%);
  font-size:clamp(17px,1.8vw,25px);
  font-weight:1000
 }
 .teamRow.out{filter:grayscale(.8);opacity:.75}
-.teamRank{
- color:#111;text-align:center;
- font-size:clamp(18px,2vw,27px)
-}
-.teamIdentity{
- display:flex;align-items:center;gap:8px;min-width:0
-}
+.teamRank{color:#111;text-align:center;font-size:clamp(18px,2vw,27px)}
+.teamIdentity{display:flex;align-items:center;gap:8px;min-width:0}
 .teamLogo{
  width:45px;height:45px;object-fit:contain;
  background:#fff;border-radius:3px;flex-shrink:0
 }
 .teamLogoFallback{
  width:45px;height:45px;display:grid;
- place-items:center;background:#222;
- color:#ffe45a;flex-shrink:0;font-size:22px
+ place-items:center;background:#222;color:#ffe45a;
+ flex-shrink:0;font-size:22px
 }
 .teamName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .teamKills,.teamTotal{text-align:center;font-variant-numeric:tabular-nums}
@@ -210,6 +199,58 @@ body.editing #scoreboard #teamListResize{display:block}
  max-width:100%;max-height:100%;object-fit:contain
 }
 
+/* ELIMINATION ANIMATION */
+#eliminationAlert{
+ position:fixed;left:50%;top:42%;
+ transform:translate(-50%,-50%) scale(.4);
+ z-index:9999;width:min(85vw,650px);
+ padding:20px;display:flex;
+ flex-direction:column;align-items:center;gap:10px;
+ background:linear-gradient(135deg,rgba(15,0,0,.97),rgba(100,0,0,.95));
+ border:3px solid #ff2525;
+ box-shadow:0 0 35px #ff0000;
+ opacity:0;visibility:hidden;
+ pointer-events:none;text-align:center
+}
+#eliminationAlert.show{
+ visibility:visible;
+ animation:eliminationPop .45s ease-out forwards
+}
+#elimTitle{
+ color:#ff3030;
+ font-size:clamp(25px,5vw,58px);
+ font-weight:1000;font-style:italic;
+ text-shadow:0 0 15px red
+}
+#elimTeamLogo{
+ width:90px;height:90px;object-fit:contain;
+ background:#fff;border:3px solid #ffcc00;
+ border-radius:10px
+}
+#elimTeamName{
+ color:#fff;font-size:clamp(20px,4vw,38px);
+ font-weight:1000;text-shadow:0 2px 8px #000
+}
+#elimSubtitle{
+ color:#ffd52a;font-size:clamp(12px,2vw,20px);
+ font-weight:900;letter-spacing:3px
+}
+@keyframes eliminationPop{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+ 65%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+ 100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+#eliminationAlert.hide{
+ animation:eliminationOut .5s ease-in forwards
+}
+@keyframes eliminationOut{
+ to{
+  opacity:0;
+  transform:translate(-50%,-50%) scale(.7);
+  visibility:hidden
+ }
+}
+
 #editor{
  position:fixed;z-index:999;left:50%;bottom:8px;
  transform:translateX(-50%);display:flex;gap:6px;
@@ -229,7 +270,6 @@ body.editing .hud{
 
 @media(max-width:650px){
  #minimap{width:23vw;height:23vh;min-width:118px}
-
  #scoreboard{
   width:58vw;min-width:260px;max-width:unset;
   right:.5%;top:10%
@@ -242,11 +282,8 @@ body.editing .hud{
  .teamLogo,.teamLogoFallback{width:32px;height:32px}
  .teamRow{min-height:48px;font-size:14px;padding-top:5px;padding-bottom:5px}
  .teamRank{font-size:16px}
-
  #roster{width:29vw;min-width:145px}
- .rosterRow{
-  grid-template-columns:20px minmax(0,1fr) 30px;gap:3px
- }
+ .rosterRow{grid-template-columns:20px minmax(0,1fr) 30px;gap:3px}
  #activeHud{
   width:43vw;grid-template-columns:30% minmax(0,1fr);gap:3px
  }
@@ -255,6 +292,8 @@ body.editing .hud{
  #hpText{margin-top:-14px}
  #activeDetails{gap:4px;padding:3px;font-size:8px}
  #gameLabel{padding:5px 9px}
+ #elimTeamLogo{width:65px;height:65px}
+ #eliminationAlert{padding:13px}
 }
 </style>
 </head>
@@ -324,6 +363,14 @@ body.editing .hud{
  </div>
 </div>
 
+<!-- ELIMINATION ALERT -->
+<div id="eliminationAlert">
+ <div id="elimTitle">TEAM ELIMINATED!</div>
+ <img id="elimTeamLogo" alt="Team Logo" hidden>
+ <div id="elimTeamName">TEAM NAME</div>
+ <div id="elimSubtitle">VEXOIC LIVE SPECTATOR</div>
+</div>
+
 <div id="casterDesk">
  <div>VEXOIC • CASTER DESK</div>
  <div id="casterNames">
@@ -350,6 +397,73 @@ const $=id=>document.getElementById(id);
 let busy=false;
 let dragTarget=null;
 let dragData=null;
+
+/* ELIMINATION DETECTION */
+let previousEliminations={};
+let eliminationInitialized=false;
+let eliminationTimer=null;
+
+function showElimination(team){
+
+ const alertBox=$("eliminationAlert");
+ const logo=$("elimTeamLogo");
+ const name=$("elimTeamName");
+
+ name.textContent=team.name||"UNKNOWN TEAM";
+
+ const image=safeUrl(team.logo);
+
+ if(image){
+  logo.src=image;
+  logo.hidden=false;
+  logo.onerror=()=>{logo.hidden=true};
+ }else{
+  logo.hidden=true;
+ }
+
+ alertBox.classList.remove("hide");
+ alertBox.classList.remove("show");
+
+ void alertBox.offsetWidth;
+
+ alertBox.classList.add("show");
+
+ clearTimeout(eliminationTimer);
+
+ eliminationTimer=setTimeout(()=>{
+  alertBox.classList.remove("show");
+  alertBox.classList.add("hide");
+ },4500);
+}
+
+function detectEliminations(data){
+
+ const entries=Array.isArray(data)
+  ?data.map((team,index)=>[String(index),team])
+  :Object.entries(data||{});
+
+ const current={};
+
+ entries.forEach(([key,team])=>{
+
+  if(!team||typeof team!=="object")return;
+
+  const eliminated=team.eliminated===true;
+
+  current[key]=eliminated;
+
+  if(
+   eliminationInitialized&&
+   eliminated&&
+   previousEliminations[key]===false
+  ){
+   showElimination(team);
+  }
+ });
+
+ previousEliminations=current;
+ eliminationInitialized=true;
+}
 
 const widgets=[...document.querySelectorAll(".hud")];
 
@@ -600,6 +714,10 @@ async function update(){
   ]);
 
   renderTeams(r[0]);
+
+  /* CHECK FOR NEW ELIMINATION */
+  detectEliminations(r[0]);
+
   renderMatch(r[4],r[0]);
 
   if(r[2]){
