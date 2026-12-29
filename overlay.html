@@ -16,7 +16,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 #headerLogo{width:clamp(25px,3vw,45px);height:clamp(25px,3vw,45px);object-fit:contain;display:none}
 #match{left:35%;top:2%;width:30%;padding:12px;text-align:center;font-weight:1000;font-size:clamp(12px,1.6vw,22px);color:#ffd35a}
 #live{right:2%;top:2%;padding:12px 20px;font-size:clamp(14px,1.7vw,23px);font-weight:1000;background:rgba(180,10,20,.9);border:1px solid #ff4149}
-#scoreboard{right:2%;top:15%;width:29%}
+#scoreboard{right:2%;top:15%;width:29%;max-height:80vh;overflow:auto}
 #scoreboard.pos-top-left{left:2%;right:auto;top:15%;bottom:auto;transform:none}
 #scoreboard.pos-middle-left{left:2%;right:auto;top:50%;bottom:auto;transform:translateY(-50%)}
 #scoreboard.pos-bottom-left{left:2%;right:auto;top:auto;bottom:12%;transform:none}
@@ -44,9 +44,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 .player-hp{min-height:19px;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,#087b38,#16b85b);border:1px solid #45ff91;border-radius:3px;color:white;font-weight:1000;font-size:clamp(9px,1vw,13px)}
 .player-hp.low{background:linear-gradient(90deg,#9a6500,#dca500);border-color:#ffd45c}
 .player-hp.zero{background:linear-gradient(90deg,#740b12,#bd1c28);border-color:#ff525b}
+.player-elim{color:#ffd45c;font-size:clamp(7px,.8vw,10px);font-weight:1000;margin-top:3px}
 .team.out .player-hp{background:#444;border-color:#777}
 
-/* ACTIVE PLAYER PANEL */
+/* PLAYER STATUS */
 #squad{left:2%;bottom:13%;width:31%;z-index:20;overflow:hidden}
 #squadTitle{background:linear-gradient(90deg,#a30c16,#e3222c);padding:8px 10px;font-weight:1000;letter-spacing:2px}
 #squadBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px 10px;font-size:clamp(9px,1vw,13px);font-weight:900;line-height:1.35}
@@ -59,6 +60,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 .hp-fill.low{background:linear-gradient(90deg,#986300,#e6b52b)}
 .hp-fill.zero{background:linear-gradient(90deg,#740b12,#e52c3a)}
 .hp-number{text-align:right;font-size:clamp(8px,.9vw,12px);font-weight:1000;margin-top:3px}
+
+/* FACE CAM */
+#facecam{left:35%;bottom:13%;width:15%;padding:8px;text-align:center;z-index:20}
+#facecamTitle{font-size:clamp(9px,1vw,13px);font-weight:1000;color:#ffd45c;margin-bottom:7px}
+#facecamImage{width:100%;aspect-ratio:1/1;object-fit:cover;border:3px solid #e32b38;border-radius:8px;background:#211014}
+#facecamName{font-weight:1000;font-size:clamp(9px,1vw,14px);margin-top:5px}
 
 /* FOOTER */
 #footer{left:2%;bottom:3%;padding:10px 16px;font-weight:1000;letter-spacing:2px;font-size:clamp(11px,1.5vw,19px)}
@@ -112,7 +119,18 @@ body.caster-mode #canvas,body.caster-mode #editor{display:none!important}
  <div id="match" class="widget panel">GAME 1</div>
  <div id="live" class="widget">● LIVE</div>
  <div id="matchInfo" class="widget panel">ZONE 1 • ALIVE 48 • ELIMS 0</div>
- <div id="squad" class="widget panel"><div id="squadTitle">SQUAD STATUS</div><div id="squadBody">SQUAD DATA NOT SET</div></div>
+
+ <div id="squad" class="widget panel">
+  <div id="squadTitle">ACTIVE PLAYER STATUS</div>
+  <div id="squadBody">SQUAD DATA NOT SET</div>
+ </div>
+
+ <div id="facecam" class="widget panel">
+  <div id="facecamTitle">PLAYER FACE CAM</div>
+  <img id="facecamImage" alt="Player character">
+  <div id="facecamName">ACTIVE PLAYER</div>
+ </div>
+
  <div id="scoreboard" class="widget panel">
   <div class="score-title"><div>#</div><div>TEAM / PLAYERS</div><div style="text-align:center">K</div><div style="text-align:center">STATUS</div></div>
   <div id="teams">CONNECTING...</div>
@@ -158,26 +176,34 @@ function showElimination(team){
  hideTimer=setTimeout(()=>area.style.display="none",4500)
 }
 
-/* TEAM PLAYER DATA */
 function getPlayer(team,index){
- const number=index+1;let player=null;
- if(Array.isArray(team.players))player=team.players[index];
- else if(team.players&&typeof team.players==="object")player=team.players["player"+number]??team.players[number]??team.players[String(number)];
- if(player==null)player=team["player"+number]??team["player"+number+"Data"]??null;
- if(typeof player==="string")player={name:player};
- if(!player||typeof player!=="object")player={};
- const name=player.name??player.playerName??team["playerName"+number]??team["name"+number]??"PLAYER "+number;
- let hp=player.hp??player.HP??(Array.isArray(team.hp)?team.hp[index]:undefined)??team["hp"+number]??team["playerHP"+number]??team["player"+number+"HP"];
- if(hp===undefined||hp===null||hp==="")hp="—";
- return {name:String(name),hp:String(hp)}
+ const n=index+1;
+ let p=null;
+ if(Array.isArray(team.players))p=team.players[index];
+ else if(team.players&&typeof team.players==="object"){
+  p=team.players["player"+n]??team.players[n]??team.players[String(n)];
+ }
+ if(p==null)p=team["player"+n]??team["player"+n+"Data"]??{};
+ if(typeof p==="string")p={name:p};
+ if(!p||typeof p!=="object")p={};
+
+ const hp=p.hp??p.HP??(Array.isArray(team.hp)?team.hp[index]:undefined)??team["hp"+n]??team["playerHP"+n]??team["player"+n+"HP"]??"—";
+ const elim=p.elim??p.eliminations??p.kills??team["playerElim"+n]??team["elim"+n]??0;
+
+ return {
+  name:String(p.name??p.playerName??team["playerName"+n]??team["name"+n]??"PLAYER "+n),
+  hp:String(hp),
+  elim:String(elim)
+ };
 }
 function makePlayerCard(player){
  const card=document.createElement("div");card.className="player-card";
  const name=document.createElement("div");name.className="player-name";name.textContent=player.name;
  const hp=document.createElement("div");hp.className="player-hp";hp.textContent=player.hp==="—"?"HP —":player.hp+" HP";
- const numericHP=Number(player.hp);
- if(player.hp!=="—"&&Number.isFinite(numericHP)){if(numericHP<=0)hp.classList.add("zero");else if(numericHP<=50)hp.classList.add("low")}
- card.append(name,hp);return card
+ const num=Number(player.hp);
+ if(player.hp!=="—"&&Number.isFinite(num)){if(num<=0)hp.classList.add("zero");else if(num<=50)hp.classList.add("low")}
+ const elim=document.createElement("div");elim.className="player-elim";elim.textContent="ELIM "+player.elim;
+ card.append(name,hp,elim);return card;
 }
 function applyOverlaySettings(data){
  if(!data||typeof data!=="object")return;
@@ -193,7 +219,7 @@ function applyOverlaySettings(data){
  const pos=String(data.scoreboardPosition||"TOP RIGHT").toLowerCase().replace(/\s+/g,"-");
  const size=String(data.scoreboardSize||"NORMAL").toLowerCase();
  board.classList.remove("pos-top-left","pos-middle-left","pos-bottom-left","pos-top-right","pos-middle-right","pos-bottom-right","size-small","size-normal","size-large");
- board.classList.add("pos-"+pos,"size-"+size)
+ board.classList.add("pos-"+pos,"size-"+size);
 }
 function render(data){
  if(!data){teamBox.textContent="NO TEAM DATA FOUND";return}
@@ -214,11 +240,9 @@ function render(data){
   head.append(rank,identity,kills,status);
   const players=document.createElement("div");players.className="player-grid";
   for(let p=0;p<4;p++)players.appendChild(makePlayerCard(getPlayer(t,p)));
-  row.append(head,players);teamBox.appendChild(row)
- })
+  row.append(head,players);teamBox.appendChild(row);
+ });
 }
-
-/* FACE-CAM SIDE ACTIVE PLAYER CARDS */
 function renderMatchInfo(data,teamsData){
  const d=data||{};
  document.getElementById("match").textContent=String(d.game||"GAME 1").toUpperCase();
@@ -236,25 +260,34 @@ function renderMatchInfo(data,teamsData){
   if(hp==null){
    for(const team of allTeams){
     if(!team)continue;
-    for(let j=0;j<4;j++){const tp=getPlayer(team,j);if(tp.name===playerName){hp=tp.hp;break}}
-    if(hp!=null)break
+    for(let j=0;j<4;j++){
+     const tp=getPlayer(team,j);
+     if(tp.name===playerName){hp=tp.hp;break}
+    }
+    if(hp!=null)break;
    }
   }
-  const validHP=hp!==undefined&&hp!==null&&hp!==""&&hp!=="—"&&Number.isFinite(Number(hp));
-  const hpValue=validHP?Math.max(0,Number(hp)):0;
-  const percent=validHP?Math.max(0,Math.min(100,hpValue/maxHp*100)):0;
+  const valid=hp!==undefined&&hp!==null&&hp!==""&&hp!=="—"&&Number.isFinite(Number(hp));
+  const value=valid?Math.max(0,Number(hp)):0;
+  const percent=valid?Math.max(0,Math.min(100,value/maxHp*100)):0;
   const card=document.createElement("div");card.className="active-player";
   const role=document.createElement("div");role.className="active-role";role.textContent=String(p.role||"PLAYER").toUpperCase();
   const name=document.createElement("div");name.className="active-name";name.textContent=playerName;
-  const elimination=document.createElement("div");elimination.className="active-elim";elimination.textContent="Elim "+String(elim);
+  const elimination=document.createElement("div");elimination.className="active-elim";elimination.textContent="ELIM "+String(elim);
   const track=document.createElement("div");track.className="hp-track";
   const fill=document.createElement("div");fill.className="hp-fill";fill.style.width=percent+"%";
-  if(validHP&&hpValue<=0)fill.classList.add("zero");else if(validHP&&hpValue<=50)fill.classList.add("low");
+  if(valid&&value<=0)fill.classList.add("zero");else if(valid&&value<=50)fill.classList.add("low");
   track.appendChild(fill);
-  const number=document.createElement("div");number.className="hp-number";number.textContent=validHP?hpValue+"/"+maxHp:"HP —";
-  card.append(role,name,elimination,track,number);body.appendChild(card)
+  const number=document.createElement("div");number.className="hp-number";number.textContent=valid?value+"/"+maxHp:"HP —";
+  card.append(role,name,elimination,track,number);body.appendChild(card);
  });
- if(!squad.length)body.textContent="SQUAD DATA NOT SET"
+ if(!squad.length)body.textContent="SQUAD DATA NOT SET";
+
+ const active=d.activePlayer||d.squad?.[0]||{};
+ const activeName=typeof active==="string"?active:(active.name||active.playerName||"ACTIVE PLAYER");
+ document.getElementById("facecamName").textContent=String(activeName).toUpperCase();
+ const image=safeUrl(d.facecamImage||d.playerImage||d.characterImage);
+ setImage("facecamImage",image);
 }
 function renderCaster(data){
  if(!data||typeof data!=="object")return;
@@ -262,27 +295,29 @@ function renderCaster(data){
  setImage("orgLogo",data.organizationLogo);
  document.getElementById("caster1Name").textContent=data.caster1Name||"CASTER 1";
  document.getElementById("caster2Name").textContent=data.caster2Name||"CASTER 2";
- setImage("caster1Photo",data.caster1Photo);setImage("caster2Photo",data.caster2Photo)
+ setImage("caster1Photo",data.caster1Photo);setImage("caster2Photo",data.caster2Photo);
 }
 function setMode(mode,pointUrl){
- const current=String(mode||"MATCH").toUpperCase();const caster=current==="CASTER";const points=current==="POINTS";
+ const current=String(mode||"MATCH").toUpperCase();
+ const caster=current==="CASTER",points=current==="POINTS";
  document.body.classList.toggle("caster-mode",caster);
  document.getElementById("casterDesk").style.display=caster?"flex":"none";
- const pointScreen=document.getElementById("pointTableScreen");
- const pointImage=document.getElementById("pointTableImage");
- pointScreen.style.display=points?"flex":"none";
- if(points){const url=safeUrl(pointUrl);if(url){if(pointImage.src!==url)pointImage.src=url;pointImage.style.display="block"}else{pointImage.removeAttribute("src");pointImage.style.display="none"}}
- else pointImage.removeAttribute("src")
+ const screen=document.getElementById("pointTableScreen");
+ const img=document.getElementById("pointTableImage");
+ screen.style.display=points?"flex":"none";
+ if(points){const url=safeUrl(pointUrl);if(url){if(img.src!==url)img.src=url;img.style.display="block"}else{img.removeAttribute("src");img.style.display="none"}}
+ else img.removeAttribute("src");
 }
 async function getJSON(path){
  const r=await fetch(database+path+".json?ts="+Date.now(),{cache:"no-store"});
  if(!r.ok)throw Error("Firebase "+r.status);
- return r.json()
+ return r.json();
 }
 async function update(){
  if(!uid){teamBox.textContent="UID MISSING";return}
  if(!/^[a-zA-Z0-9_-]+$/.test(uid)){teamBox.textContent="INVALID UID";return}
- if(busy)return;busy=true;
+ if(busy)return;
+ busy=true;
  try{
   const base="publicBroadcast/"+encodeURIComponent(uid)+"/";
   const results=await Promise.all([
@@ -290,7 +325,7 @@ async function update(){
    getJSON(base+"pointTableUrl"),getJSON(base+"overlaySettings"),getJSON(base+"matchInfo")
   ]);
   render(results[0]);renderCaster(results[2]);applyOverlaySettings(results[4]);
-  renderMatchInfo(results[5],results[0]);setMode(results[1]||"MATCH",results[3])
+  renderMatchInfo(results[5],results[0]);setMode(results[1]||"MATCH",results[3]);
  }catch(e){console.log("Overlay update:",e);teamBox.textContent="CONNECTION ERROR"}
  finally{busy=false}
 }
@@ -307,39 +342,40 @@ function addHandles(){
    const x=e.clientX,y=e.clientY,w=el.offsetWidth,ht=el.offsetHeight;
    function move(ev){el.style.width=Math.max(55,w+ev.clientX-x)+"px";el.style.height=Math.max(28,ht+ev.clientY-y)+"px"}
    function end(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",end)}
-   window.addEventListener("pointermove",move);window.addEventListener("pointerup",end)
+   window.addEventListener("pointermove",move);window.addEventListener("pointerup",end);
   });
   el.addEventListener("pointerdown",e=>{
    if(!document.body.classList.contains("editing")||e.target.classList.contains("resize")||e.target.closest("button"))return;
    e.preventDefault();const x=e.clientX,y=e.clientY,l=el.offsetLeft,t=el.offsetTop;
    function move(ev){el.style.left=l+ev.clientX-x+"px";el.style.top=t+ev.clientY-y+"px";el.style.right="auto";el.style.bottom="auto";el.style.transform="none"}
    function end(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",end)}
-   window.addEventListener("pointermove",move);window.addEventListener("pointerup",end)
-  })
- })
+   window.addEventListener("pointermove",move);window.addEventListener("pointerup",end);
+  });
+ });
 }
 function toggleEdit(){
  document.body.classList.toggle("editing");
- document.getElementById("editorLabel").textContent=document.body.classList.contains("editing")?"DRAG OR RESIZE":"LAYOUT EDITOR"
+ document.getElementById("editorLabel").textContent=document.body.classList.contains("editing")?"DRAG OR RESIZE":"LAYOUT EDITOR";
 }
 function saveLayout(){
  const layout={};
  widgets.forEach(el=>{layout[el.id]={left:el.style.left,top:el.style.top,right:el.style.right,bottom:el.style.bottom,width:el.style.width,height:el.style.height,transform:el.style.transform}});
- localStorage.setItem("prime_broadcast_layout",JSON.stringify(layout));alert("LAYOUT SAVED")
+ localStorage.setItem("prime_broadcast_layout",JSON.stringify(layout));
+ alert("LAYOUT SAVED");
 }
 function loadLayout(){
  try{const layout=JSON.parse(localStorage.getItem("prime_broadcast_layout")||"{}");widgets.forEach(el=>{if(layout[el.id])Object.assign(el.style,layout[el.id])})}catch(e){}
 }
 function resetLayout(){
  if(!confirm("Reset layout to default?"))return;
- localStorage.removeItem("prime_broadcast_layout");location.reload()
+ localStorage.removeItem("prime_broadcast_layout");location.reload();
 }
 document.querySelectorAll("[data-edit]").forEach(el=>{
  el.addEventListener("dblclick",()=>{
   if(!document.body.classList.contains("editing"))return;
   const value=prompt("Enter new text",el.textContent.trim());
-  if(value!==null)el.textContent=value
- })
+  if(value!==null)el.textContent=value;
+ });
 });
 loadLayout();addHandles();update();setInterval(update,500);
 </script>
