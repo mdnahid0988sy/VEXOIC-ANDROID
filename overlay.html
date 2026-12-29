@@ -3,367 +3,337 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VEXOIC LIVE SPECTATOR</title>
 
 <style>
 *{box-sizing:border-box}
 html,body{
  margin:0;width:100%;height:100%;overflow:hidden;
- background:transparent;color:white;font-family:Arial,sans-serif
+ background:transparent;color:white;
+ font-family:Arial,sans-serif
 }
-#canvas{position:relative;width:100vw;height:100vh;overflow:hidden;pointer-events:none}
-.hud{position:absolute;pointer-events:none;text-shadow:0 1px 4px #000}
+#canvas{position:relative;width:100vw;height:100vh;overflow:hidden}
+.hud{position:absolute;text-shadow:0 2px 5px #000}
 
-#minimap{
- left:0;top:0;width:18.5vw;height:27vh;
- min-width:145px;max-width:300px;
- background:rgba(0,0,0,.2);
- border:2px solid rgba(255,255,255,.6);
- border-left:0;border-top:0
+/* ORGANIZATION */
+#organization{
+ position:absolute;left:1%;top:1%;
+ display:flex;align-items:center;gap:10px;
+ padding:7px 12px;
+ background:linear-gradient(90deg,#101820,#293744);
+ border-left:4px solid #f5c52b;
+ max-width:35vw
 }
-#miniImage{
- width:100%;height:calc(100% - 29px);
- object-fit:contain;background:rgba(4,10,16,.88)
+#orgLogo{
+ width:55px;height:55px;object-fit:contain;
+ background:#fff;border-radius:5px
 }
-#miniPlaceholder{
- height:calc(100% - 29px);
- display:grid;place-items:center;
- background:rgba(20,35,40,.65);font-weight:900
+#orgName{
+ font-size:clamp(15px,2vw,27px);
+ font-weight:1000;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap
 }
-#mapCredit{
- position:absolute;left:4px;bottom:32px;
- padding:2px 4px;background:rgba(0,0,0,.72);
- font-size:8px;color:#fff;z-index:2;pointer-events:auto
-}
-#mapCredit a{color:#ffe05a;text-decoration:none}
-#zonebar{
- height:29px;display:flex;align-items:center;
- justify-content:space-between;padding:0 8px;
- background:#f3c52c;color:#111;font-weight:1000;
- font-size:clamp(10px,1vw,15px);text-shadow:none
-}
-#zoneTimer{color:#b20e19}
-
-#topStats{right:1%;top:1%;display:flex;gap:4px}
-.stat{
- background:rgba(190,20,28,.94);padding:6px 10px;
- min-width:55px;text-align:center;
- font-size:clamp(11px,1.2vw,17px);
- font-weight:1000;border:1px solid #fff
+#powered{
+ font-size:9px;color:#f5c52b;letter-spacing:2px
 }
 
-/* TEAM LIST */
+/* TEAM SCOREBOARD */
 #scoreboard{
- right:1%;top:7%;width:48%;
- max-width:850px;min-width:350px;
- transform:scale(var(--teamlist-scale,1));
- transform-origin:top right;overflow:visible
+ position:absolute;right:1%;top:2%;
+ width:48%;max-width:850px;min-width:300px
+}
+#scoreHead,.teamRow{
+ display:grid;
+ grid-template-columns:55px minmax(0,1fr) 80px;
+ gap:6px;align-items:center;text-align:center
 }
 #scoreHead{
- display:grid;
- grid-template-columns:55px minmax(0,1fr) 85px 95px;
- gap:6px;padding:12px;background:#0876b9;
- font-size:clamp(16px,1.8vw,25px);
- font-weight:1000;text-align:center
+ padding:11px;background:#0876b9;
+ font-size:clamp(13px,1.5vw,22px);
+ font-weight:1000
 }
 .teamRow{
- display:grid;
- grid-template-columns:55px minmax(0,1fr) 85px 95px;
- gap:6px;align-items:center;
- min-height:clamp(55px,7vh,75px);
- padding:8px 12px;margin-top:5px;
+ min-height:clamp(48px,6.8vh,72px);
+ margin-top:4px;padding:6px 10px;
  background:linear-gradient(90deg,
- rgba(255,210,22,.96) 0 55px,
- rgba(181,23,27,.94) 55px 100%);
- font-size:clamp(17px,1.8vw,25px);
+ rgba(255,204,20,.97) 0 55px,
+ rgba(170,20,28,.96) 55px 100%);
+ font-size:clamp(14px,1.7vw,23px);
  font-weight:1000
 }
-.teamRow.out{filter:grayscale(.8);opacity:.75}
-.teamRank{color:#111;text-align:center;font-size:clamp(18px,2vw,27px)}
-.teamIdentity{display:flex;align-items:center;gap:8px;min-width:0}
-.teamLogo{
- width:45px;height:45px;object-fit:contain;
- background:#fff;border-radius:3px;flex-shrink:0
+.teamRow.out{filter:grayscale(1);opacity:.65}
+.rank{color:#111;font-size:1.1em}
+.identity{
+ display:flex;align-items:center;gap:9px;
+ min-width:0;text-align:left
 }
-.teamLogoFallback{
- width:45px;height:45px;display:grid;
- place-items:center;background:#222;color:#ffe45a;
- flex-shrink:0;font-size:22px
+.logo,.logoFallback{
+ width:42px;height:42px;flex-shrink:0;
+ object-fit:contain;background:#fff;border-radius:4px
 }
-.teamName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.teamKills,.teamTotal{text-align:center;font-variant-numeric:tabular-nums}
+.logoFallback{
+ display:grid;place-items:center;
+ background:#18212c;color:#ffdc42
+}
+.teamName{
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.kills{font-variant-numeric:tabular-nums}
 
-/* TEAM LIST RESIZE */
-#teamListResize{
- display:none;position:absolute;right:-11px;bottom:-11px;
- width:26px;height:26px;border:2px solid white;
- border-radius:5px;background:#e33b32;
- z-index:100;cursor:nwse-resize;
- touch-action:none;box-shadow:0 0 0 2px #111
+/* GAME AND MAP */
+#matchLabel{
+ position:absolute;right:1%;bottom:2%;
+ display:flex;flex-direction:column;align-items:flex-end;
+ padding:10px 18px;
+ background:linear-gradient(100deg,#087fca,#e9a91b);
+ font-weight:1000;font-style:italic;
+ font-size:clamp(18px,2.5vw,34px)
 }
-body.editing #scoreboard #teamListResize{display:block}
-
-#roster{
- left:0;bottom:1.5%;width:24%;
- max-width:355px;min-width:205px
-}
-.rosterHead{
- display:flex;justify-content:space-between;
- padding:4px 8px;background:linear-gradient(90deg,#e84b22,#ff9b36);
- font-weight:1000;font-size:clamp(10px,1vw,14px)
-}
-.rosterRow{
- display:grid;grid-template-columns:25px minmax(0,1fr) 43px;
- gap:5px;align-items:center;
- min-height:clamp(22px,3.9vh,35px);
- padding:2px 5px;margin-top:2px;
- background:rgba(12,17,25,.86);
- border-left:3px solid #28a9e8;
- font-size:clamp(9px,.95vw,13px);font-weight:900
-}
-.rosterNo{background:#168bd0;text-align:center;padding:4px}
-.rosterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rosterElim{text-align:center;color:#ffe35b}
-
-#activeHud{
- left:50%;bottom:2%;transform:translateX(-50%);
- width:clamp(300px,37vw,590px);
- display:grid;grid-template-columns:clamp(105px,14vw,205px) minmax(0,1fr);
- gap:4px;align-items:end
-}
-#facecamBox{
- height:clamp(100px,23vh,205px);
- border:3px solid #ffd52a;
- background:rgba(0,0,0,.5);overflow:hidden
-}
-#facecamImage{width:100%;height:100%;object-fit:cover}
-#facecamFallback{
- height:100%;display:grid;place-items:center;
- background:#182331;color:#ffe05a;font-weight:1000
-}
-#playerInfo{min-width:0}
-#roleBar{
- display:inline-block;padding:4px 12px;
- background:#168ac5;font-size:clamp(9px,.95vw,13px);
- font-weight:1000
-}
-#playerNameBar{
- display:flex;justify-content:space-between;gap:6px;
- background:linear-gradient(90deg,#e34a26,#ffb33a);
- padding:5px 8px;font-size:clamp(11px,1.25vw,18px);
- font-weight:1000
-}
-#activeElim{white-space:nowrap}
-#hpTrack{height:20px;background:#e8e8e8;border:2px solid #333}
-#hpFill{height:100%;width:100%;background:#27c94b}
-#hpText{
- position:absolute;margin-top:-18px;margin-left:7px;
- color:#111;text-shadow:none;
- font-size:clamp(10px,1vw,14px);font-weight:1000
-}
-#activeDetails{
- display:flex;gap:10px;background:rgba(15,20,28,.88);
- padding:5px 8px;font-size:clamp(9px,.9vw,13px);
- font-weight:900
-}
-#gameLabel{
- right:0;bottom:2%;padding:8px 15px 8px 22px;
- background:linear-gradient(100deg,#087fca,#ffb51b);
- font-size:clamp(17px,2.3vw,32px);
- font-weight:1000;font-style:italic
-}
-#gameLabel small{
- display:block;font-size:.42em;text-align:right;letter-spacing:1px
-}
-#brandMark{
- left:1%;top:29%;padding:5px 9px;
- background:rgba(255,208,25,.92);color:#111;
- font-weight:1000;font-size:clamp(9px,.9vw,12px)
+#mapName{
+ font-size:.48em;letter-spacing:2px;
+ font-style:normal;color:#fff
 }
 
-#casterDesk,#pointTableScreen{
- display:none;position:fixed;inset:0;z-index:20;
- align-items:center;justify-content:center;
- background:#08090d;color:white;text-align:center
+/* CASTER PANEL */
+#casterPanel{
+ position:absolute;left:1%;bottom:2%;
+ display:flex;gap:8px;align-items:stretch;
+ max-width:42vw
 }
-#casterDesk{
- flex-direction:column;font-size:clamp(20px,4vw,48px);
- font-weight:1000
+.casterCard{
+ display:flex;align-items:center;gap:7px;
+ padding:7px;background:rgba(8,13,22,.94);
+ border:2px solid #e7b92c;
+ min-width:125px
 }
-#casterNames{display:flex;gap:8vw;margin-top:4vh}
+.casterPhoto{
+ width:48px;height:48px;object-fit:cover;
+ background:#222;border-radius:4px
+}
+.casterText{min-width:0}
+.casterTitle{
+ font-size:9px;color:#ffda48;font-weight:900
+}
 .casterName{
- padding:25px;background:#20232a;border:2px solid #e33b32
+ font-size:clamp(11px,1.2vw,17px);
+ font-weight:1000;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap;
+ max-width:130px
 }
-#pointTableScreen img{
+.casterControls{
+ display:flex;gap:4px;margin-top:5px
+}
+.casterControls button{
+ border:0;padding:5px 8px;
+ background:#087fca;color:white;
+ font-size:10px;font-weight:900;border-radius:3px
+}
+.casterControls .save{background:#087b48}
+.casterEditFields{display:none}
+body.casterEditing .casterEditFields{display:block}
+body.casterEditing .casterName{display:none}
+.casterEditFields input{
+ display:block;width:125px;margin-top:3px;
+ padding:5px;border:1px solid #aaa;
+ border-radius:3px
+}
+
+/* CASTER FULL SCREEN */
+#casterDesk{
+ display:none;position:fixed;inset:0;z-index:30;
+ background:linear-gradient(135deg,#080b12,#202b3b);
+ align-items:center;justify-content:center;
+ flex-direction:column;text-align:center
+}
+#casterDesk h1{
+ font-size:clamp(25px,5vw,55px);
+ color:#f3c52b;font-weight:1000
+}
+#casterNames{
+ display:flex;gap:5vw;justify-content:center;
+ flex-wrap:wrap
+}
+.casterBig{
+ padding:20px;background:#151e2b;
+ border:3px solid #d9a92b;
+ min-width:220px
+}
+.casterBig img{
+ width:130px;height:130px;object-fit:cover;
+ background:#333;border-radius:8px
+}
+.casterBig h2{font-size:clamp(18px,3vw,30px)}
+
+/* POINT TABLE */
+#pointTableScreen{
+ display:none;position:fixed;inset:0;z-index:40;
+ background:#08090d;align-items:center;
+ justify-content:center
+}
+#pointTableImage{
  max-width:100%;max-height:100%;object-fit:contain
 }
 
-/* ELIMINATION ANIMATION */
+/* ELIMINATION */
 #eliminationAlert{
- position:fixed;left:50%;top:42%;
+ position:fixed;left:50%;top:43%;
  transform:translate(-50%,-50%) scale(.4);
  z-index:9999;width:min(85vw,650px);
  padding:20px;display:flex;
  flex-direction:column;align-items:center;gap:10px;
- background:linear-gradient(135deg,rgba(15,0,0,.97),rgba(100,0,0,.95));
- border:3px solid #ff2525;
- box-shadow:0 0 35px #ff0000;
+ background:linear-gradient(135deg,#120000,#800000);
+ border:3px solid #ff2929;
+ box-shadow:0 0 35px red;
  opacity:0;visibility:hidden;
  pointer-events:none;text-align:center
 }
 #eliminationAlert.show{
  visibility:visible;
- animation:eliminationPop .45s ease-out forwards
+ animation:pop .45s ease-out forwards
 }
 #elimTitle{
- color:#ff3030;
- font-size:clamp(25px,5vw,58px);
- font-weight:1000;font-style:italic;
- text-shadow:0 0 15px red
+ color:#ff3030;font-size:clamp(25px,5vw,58px);
+ font-weight:1000;font-style:italic
 }
 #elimTeamLogo{
- width:90px;height:90px;object-fit:contain;
- background:#fff;border:3px solid #ffcc00;
- border-radius:10px
+ width:85px;height:85px;object-fit:contain;
+ background:white;border:3px solid #ffcc00;
+ border-radius:8px
 }
 #elimTeamName{
- color:#fff;font-size:clamp(20px,4vw,38px);
- font-weight:1000;text-shadow:0 2px 8px #000
+ font-size:clamp(20px,4vw,38px);font-weight:1000
 }
 #elimSubtitle{
- color:#ffd52a;font-size:clamp(12px,2vw,20px);
+ color:#ffd52a;font-size:13px;
  font-weight:900;letter-spacing:3px
 }
-@keyframes eliminationPop{
+@keyframes pop{
  0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
  65%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
  100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
 }
 #eliminationAlert.hide{
- animation:eliminationOut .5s ease-in forwards
+ animation:fadeOut .5s forwards
 }
-@keyframes eliminationOut{
- to{
-  opacity:0;
-  transform:translate(-50%,-50%) scale(.7);
-  visibility:hidden
- }
+@keyframes fadeOut{
+ to{opacity:0;visibility:hidden;transform:translate(-50%,-50%) scale(.7)}
 }
 
-#editor{
- position:fixed;z-index:999;left:50%;bottom:8px;
- transform:translateX(-50%);display:flex;gap:6px;
- padding:7px;background:#15151a;
- border:1px solid #aaa;border-radius:8px;
- pointer-events:auto
-}
-#editor button{
- border:0;border-radius:5px;padding:8px 10px;
- background:#1684bd;color:white;font-weight:900
-}
-#editor button.save{background:#087b48}
-body.editing .hud{
- outline:1px dashed #ffe05a;
- pointer-events:auto;cursor:move
+#status{
+ position:fixed;left:50%;bottom:10px;
+ transform:translateX(-50%);
+ font-size:11px;color:#fff;
+ background:#111;padding:5px 10px;
+ display:none;z-index:100
 }
 
 @media(max-width:650px){
- #minimap{width:23vw;height:23vh;min-width:118px}
- #scoreboard{
-  width:58vw;min-width:260px;max-width:unset;
-  right:.5%;top:10%
- }
+ #organization{max-width:38vw;padding:5px}
+ #orgLogo{width:35px;height:35px}
+ #scoreboard{width:57vw;min-width:250px;top:12%;right:.5%}
  #scoreHead,.teamRow{
-  grid-template-columns:38px minmax(0,1fr) 52px 58px;
-  gap:4px;padding-left:6px;padding-right:6px
+  grid-template-columns:34px minmax(0,1fr) 48px;
+  gap:3px;padding-left:5px;padding-right:5px
  }
- #scoreHead{font-size:14px;padding-top:9px;padding-bottom:9px}
- .teamLogo,.teamLogoFallback{width:32px;height:32px}
- .teamRow{min-height:48px;font-size:14px;padding-top:5px;padding-bottom:5px}
- .teamRank{font-size:16px}
- #roster{width:29vw;min-width:145px}
- .rosterRow{grid-template-columns:20px minmax(0,1fr) 30px;gap:3px}
- #activeHud{
-  width:43vw;grid-template-columns:30% minmax(0,1fr);gap:3px
- }
- #facecamBox{height:15vh}
- #hpTrack{height:15px}
- #hpText{margin-top:-14px}
- #activeDetails{gap:4px;padding:3px;font-size:8px}
- #gameLabel{padding:5px 9px}
- #elimTeamLogo{width:65px;height:65px}
- #eliminationAlert{padding:13px}
+ #scoreHead{font-size:12px;padding-top:8px;padding-bottom:8px}
+ .teamRow{min-height:43px;font-size:13px}
+ .logo,.logoFallback{width:30px;height:30px}
+ #casterPanel{max-width:43vw;gap:3px}
+ .casterCard{min-width:0;padding:4px;gap:4px}
+ .casterPhoto{width:30px;height:30px}
+ .casterName{font-size:10px;max-width:75px}
+ .casterEditFields input{width:85px}
+ .casterControls button{padding:4px;font-size:9px}
+ #matchLabel{padding:6px 9px}
+ #elimTeamLogo{width:60px;height:60px}
+ #eliminationAlert{padding:12px}
 }
 </style>
 </head>
 
 <body>
+
 <div id="canvas">
 
- <div id="minimap" class="hud">
-  <img id="miniImage" alt="Mini map" hidden>
-  <div id="miniPlaceholder">MINI MAP</div>
-  <div id="mapCredit">
-   <a href="https://gamecoach.gg" target="_blank" rel="noopener">MAP ART: GAMECOACH.GG</a>
-  </div>
-  <div id="zonebar">
-   <span id="zoneText">ZONE 1</span>
-   <span id="zoneTimer">00:00</span>
+ <div id="organization">
+  <img id="orgLogo" alt="Organization Logo" hidden>
+  <div>
+   <div id="orgName">VEXOIC</div>
+   <div id="powered">LIVE BROADCAST</div>
   </div>
  </div>
 
- <div id="brandMark" class="hud">POWERED BY VEXOIC</div>
-
- <div id="topStats" class="hud">
-  <div class="stat" id="matchClock">12:00</div>
-  <div class="stat" id="matchKills">0 K</div>
-  <div class="stat" id="aliveCount">48</div>
- </div>
-
- <div id="scoreboard" class="hud">
+ <div id="scoreboard">
   <div id="scoreHead">
-   <span>#</span><span>TEAM NAME</span><span>ELIMS</span><span>TOTAL</span>
+   <span>#</span>
+   <span>TEAM NAME</span>
+   <span>KILLS</span>
   </div>
   <div id="teams"></div>
-  <div id="teamListResize" title="Drag to resize Team List"></div>
  </div>
 
- <div id="roster" class="hud">
-  <div class="rosterHead">
-   <span id="rosterTeam">TEAM PLAYERS</span><span>ELIM</span>
-  </div>
-  <div id="rosterRows"></div>
- </div>
+ <div id="casterPanel">
 
- <div id="activeHud" class="hud">
-  <div id="facecamBox">
-   <img id="facecamImage" alt="Player facecam" hidden>
-   <div id="facecamFallback">PLAYER FACE CAM</div>
-  </div>
-  <div id="playerInfo">
-   <div id="roleBar">RUSHER</div>
-   <div id="playerNameBar">
-    <span id="activeName">ACTIVE PLAYER</span>
-    <span id="activeElim">ELIM 0</span>
-   </div>
-   <div id="hpTrack"><div id="hpFill"></div></div>
-   <div id="hpText">200/200</div>
-   <div id="activeDetails">
-    <span id="weaponInfo">● 0</span>
-    <span id="activeTeam">TEAM</span>
-    <span id="activeMap">BERMUDA</span>
+  <div class="casterCard">
+   <img class="casterPhoto" id="caster1Photo" alt="Caster 1" hidden>
+   <div class="casterText">
+    <div class="casterTitle">CASTER 1</div>
+    <div class="casterName" id="caster1Name">CASTER 1</div>
+    <div class="casterEditFields">
+     <input id="caster1Input" placeholder="Caster 1 name">
+     <input id="caster1ImageInput" placeholder="Photo URL">
+    </div>
+    <div class="casterControls">
+     <button onclick="editCasters()">EDIT</button>
+     <button class="save" onclick="saveCasters()">SAVE</button>
+    </div>
    </div>
   </div>
+
+  <div class="casterCard">
+   <img class="casterPhoto" id="caster2Photo" alt="Caster 2" hidden>
+   <div class="casterText">
+    <div class="casterTitle">CASTER 2</div>
+    <div class="casterName" id="caster2Name">CASTER 2</div>
+    <div class="casterEditFields">
+     <input id="caster2Input" placeholder="Caster 2 name">
+     <input id="caster2ImageInput" placeholder="Photo URL">
+    </div>
+    <div class="casterControls">
+     <button onclick="editCasters()">EDIT</button>
+     <button class="save" onclick="saveCasters()">SAVE</button>
+    </div>
+   </div>
+  </div>
+
  </div>
 
- <div id="gameLabel" class="hud">
+ <div id="matchLabel">
   <span id="gameNumber">GAME 1</span>
-  <small id="gameSubtitle">LIVE MATCH</small>
+  <span id="mapName">BERMUDA</span>
+ </div>
+
+</div>
+
+<div id="casterDesk">
+ <h1>VEXOIC • CASTER DESK</h1>
+ <div id="casterNames">
+  <div class="casterBig">
+   <img id="bigCaster1Photo" alt="Caster 1" hidden>
+   <h2 id="bigCaster1">CASTER 1</h2>
+  </div>
+  <div class="casterBig">
+   <img id="bigCaster2Photo" alt="Caster 2" hidden>
+   <h2 id="bigCaster2">CASTER 2</h2>
+  </div>
  </div>
 </div>
 
-<!-- ELIMINATION ALERT -->
+<div id="pointTableScreen">
+ <img id="pointTableImage" alt="Point Table">
+</div>
+
 <div id="eliminationAlert">
  <div id="elimTitle">TEAM ELIMINATED!</div>
  <img id="elimTeamLogo" alt="Team Logo" hidden>
@@ -371,65 +341,135 @@ body.editing .hud{
  <div id="elimSubtitle">VEXOIC LIVE SPECTATOR</div>
 </div>
 
-<div id="casterDesk">
- <div>VEXOIC • CASTER DESK</div>
- <div id="casterNames">
-  <div class="casterName" id="caster1">CASTER 1</div>
-  <div class="casterName" id="caster2">CASTER 2</div>
- </div>
-</div>
-
-<div id="pointTableScreen">
- <img id="pointTableImage" alt="Point table">
-</div>
-
-<div id="editor">
- <button onclick="toggleEdit()">EDIT</button>
- <button class="save" onclick="saveLayout()">SAVE</button>
- <button onclick="resetLayout()">RESET</button>
-</div>
+<div id="status"></div>
 
 <script>
 const uid=new URLSearchParams(location.search).get("uid");
-const database="https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
+const database=
+"https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
 const $=id=>document.getElementById(id);
 
 let busy=false;
-let dragTarget=null;
-let dragData=null;
-
-/* ELIMINATION DETECTION */
 let previousEliminations={};
 let eliminationInitialized=false;
 let eliminationTimer=null;
+let casterData={};
 
+function safeUrl(value){
+ const s=String(value||"").trim();
+ return /^https?:\/\//i.test(s)?s:"";
+}
+
+function showStatus(message){
+ const el=$("status");
+ el.textContent=message;
+ el.style.display="block";
+ setTimeout(()=>el.style.display="none",3500);
+}
+
+async function getJSON(path){
+ const response=await fetch(
+  database+path+".json?ts="+Date.now(),
+  {cache:"no-store"}
+ );
+ if(!response.ok)throw Error("Firebase "+response.status);
+ return response.json();
+}
+
+async function patchJSON(path,data){
+ const response=await fetch(database+path+".json",{
+  method:"PATCH",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(data)
+ });
+ if(!response.ok)throw Error("Firebase write "+response.status);
+ return response.json();
+}
+
+/* TEAM LOGO */
+function createLogo(team){
+ const url=safeUrl(team.logo);
+
+ if(!url){
+  const fallback=document.createElement("div");
+  fallback.className="logoFallback";
+  fallback.textContent=(team.name||"T").charAt(0).toUpperCase();
+  return fallback;
+ }
+
+ const img=document.createElement("img");
+ img.className="logo";
+ img.src=url;
+
+ img.onerror=()=>{
+  const fallback=document.createElement("div");
+  fallback.className="logoFallback";
+  fallback.textContent=(team.name||"T").charAt(0).toUpperCase();
+  img.replaceWith(fallback);
+ };
+ return img;
+}
+
+/* TEAM LIST */
+function renderTeams(data){
+ const box=$("teams");
+ box.replaceChildren();
+
+ const list=(Array.isArray(data)?data:Object.values(data||{}))
+  .filter(t=>t&&typeof t==="object")
+  .slice(0,12);
+
+ list.forEach((team,index)=>{
+  const row=document.createElement("div");
+  row.className="teamRow"+(team.eliminated===true?" out":"");
+
+  const rank=document.createElement("div");
+  rank.className="rank";
+  rank.textContent=index+1;
+
+  const identity=document.createElement("div");
+  identity.className="identity";
+  identity.append(createLogo(team));
+
+  const name=document.createElement("span");
+  name.className="teamName";
+  name.textContent=team.name||"TEAM "+(index+1);
+  identity.append(name);
+
+  const kills=document.createElement("div");
+  kills.className="kills";
+  kills.textContent=Number(team.kills||0);
+
+  row.append(rank,identity,kills);
+  box.append(row);
+ });
+
+ if(!list.length)box.textContent="WAITING FOR TEAMS";
+}
+
+/* ELIMINATION ANIMATION */
 function showElimination(team){
-
  const alertBox=$("eliminationAlert");
  const logo=$("elimTeamLogo");
- const name=$("elimTeamName");
 
- name.textContent=team.name||"UNKNOWN TEAM";
+ $("elimTeamName").textContent=team.name||"UNKNOWN TEAM";
 
  const image=safeUrl(team.logo);
-
  if(image){
   logo.src=image;
   logo.hidden=false;
-  logo.onerror=()=>{logo.hidden=true};
+  logo.onerror=()=>logo.hidden=true;
  }else{
   logo.hidden=true;
  }
 
- alertBox.classList.remove("hide");
- alertBox.classList.remove("show");
-
+ alertBox.classList.remove("hide","show");
  void alertBox.offsetWidth;
-
  alertBox.classList.add("show");
 
  clearTimeout(eliminationTimer);
-
  eliminationTimer=setTimeout(()=>{
   alertBox.classList.remove("show");
   alertBox.classList.add("hide");
@@ -437,7 +477,6 @@ function showElimination(team){
 }
 
 function detectEliminations(data){
-
  const entries=Array.isArray(data)
   ?data.map((team,index)=>[String(index),team])
   :Object.entries(data||{});
@@ -445,11 +484,9 @@ function detectEliminations(data){
  const current={};
 
  entries.forEach(([key,team])=>{
-
   if(!team||typeof team!=="object")return;
 
   const eliminated=team.eliminated===true;
-
   current[key]=eliminated;
 
   if(
@@ -465,228 +502,126 @@ function detectEliminations(data){
  eliminationInitialized=true;
 }
 
-const widgets=[...document.querySelectorAll(".hud")];
+/* ORGANIZATION + GAME + MAP */
+function renderSettings(data){
+ data=data||{};
 
-function safeUrl(v){
- const s=String(v||"").trim();
- return /^https?:\/\//i.test(s)?s:"";
-}
+ const organization=data.organizationName||"VEXOIC";
+ $("orgName").textContent=String(organization).toUpperCase();
 
-function playerOf(team,i){
- const n=i+1;
- let p=Array.isArray(team.players)?team.players[i]:
-  (team.players&&typeof team.players==="object"?
-   (team.players["player"+n]??team.players[n]):null);
-
- if(p==null)p=team["player"+n]??{};
- if(typeof p==="string")p={name:p};
- if(!p||typeof p!=="object")p={};
-
- return {
-  name:String(p.name??p.playerName??team["playerName"+n]??team["name"+n]??"PLAYER "+n),
-  hp:p.hp??p.HP??(Array.isArray(team.hp)?team.hp[i]:undefined)??team["hp"+n]??"—",
-  elim:p.elim??p.eliminations??p.kills??team["playerElim"+n]??team["elim"+n]??0,
-  role:p.role??"PLAYER"
- };
-}
-
-function logoNode(t){
- const u=safeUrl(t.logo);
-
- if(!u){
-  const d=document.createElement("div");
-  d.className="teamLogoFallback";
-  d.textContent=(t.name||"T").charAt(0).toUpperCase();
-  return d;
- }
-
- const im=document.createElement("img");
- im.className="teamLogo";
- im.src=u;
-
- im.onerror=()=>{
-  const d=document.createElement("div");
-  d.className="teamLogoFallback";
-  d.textContent=(t.name||"T").charAt(0).toUpperCase();
-  im.replaceWith(d);
- };
-
- return im;
-}
-
-function renderTeams(data){
- const box=$("teams");
- box.replaceChildren();
-
- const list=(Array.isArray(data)?data:Object.values(data||{}))
-  .filter(x=>x&&typeof x==="object")
-  .sort((a,b)=>Number(b.kills||0)-Number(a.kills||0))
-  .slice(0,12);
-
- list.forEach((t,i)=>{
-  const row=document.createElement("div");
-  row.className="teamRow"+(t.eliminated?" out":"");
-
-  const rank=document.createElement("div");
-  rank.className="teamRank";
-  rank.textContent=i+1;
-
-  const id=document.createElement("div");
-  id.className="teamIdentity";
-  id.append(logoNode(t));
-
-  const name=document.createElement("span");
-  name.className="teamName";
-  name.textContent=t.name||"TEAM "+(i+1);
-  id.append(name);
-
-  const kills=document.createElement("div");
-  kills.className="teamKills";
-  kills.textContent=Number(t.kills||0);
-
-  const total=document.createElement("div");
-  total.className="teamTotal";
-  total.textContent=t.total??t.points??"—";
-
-  row.append(rank,id,kills,total);
-  box.append(row);
- });
-
- if(!list.length)box.textContent="WAITING FOR TEAMS";
-}
-
-function renderRoster(d,teams){
- let squad=Array.isArray(d.squad)?d.squad:[];
-
- if(!squad.length){
-  const all=Array.isArray(teams)?teams:Object.values(teams||{});
-  const chosen=all.find(t=>t&&t.active)||all[0];
-
-  if(chosen)squad=[0,1,2,3].map(i=>playerOf(chosen,i));
- }
-
- $("rosterRows").replaceChildren();
-
- squad.slice(0,4).forEach((raw,i)=>{
-  const p=typeof raw==="string"?{name:raw}:raw||{};
-
-  const row=document.createElement("div");
-  row.className="rosterRow";
-
-  const n=document.createElement("div");
-  n.className="rosterNo";
-  n.textContent=i+1;
-
-  const name=document.createElement("div");
-  name.className="rosterName";
-  name.textContent=p.name||p.playerName||"PLAYER "+(i+1);
-
-  const elim=document.createElement("div");
-  elim.className="rosterElim";
-  elim.textContent=p.elim??p.kills??0;
-
-  row.append(n,name,elim);
-  $("rosterRows").append(row);
- });
-
- $("rosterTeam").textContent=d.teamName||d.team||"TEAM PLAYERS";
-}
-
-/* MAP IMAGE SOURCES */
-const MAP_IMAGES={
- "bermuda":"https://gamecoach.gg/games/free-fire/bermuda/images/bermuda.webp",
- "purgatory":"https://gamecoach.gg/games/free-fire/purgatory/images/purgatory.webp",
- "kalahari":"https://gamecoach.gg/games/free-fire/kalahari/images/kalahari.webp",
- "nexterra":"https://gamecoach.gg/games/free-fire/nexterra/images/nexterra.webp",
- "nex terra":"https://gamecoach.gg/games/free-fire/nexterra/images/nexterra.webp",
- "solara":"https://gamecoach.gg/games/free-fire/solara/images/solara.webp"
-};
-
-function renderMatch(d,teams){
- d=d||{};
-
- $("zoneText").textContent=String(d.zone||"ZONE 1").toUpperCase();
- $("zoneTimer").textContent=d.zoneTimer||d.zoneTime||"00:00";
- $("matchClock").textContent=d.clock||d.time||"12:00";
- $("matchKills").textContent=String(d.elims??d.kills??0)+" K";
- $("aliveCount").textContent=String(d.alive??48);
- $("gameNumber").textContent=String(d.game||"GAME 1").toUpperCase();
- $("gameSubtitle").textContent=String(d.subtitle||"LIVE MATCH").toUpperCase();
- $("activeMap").textContent=String(d.map||"BERMUDA").toUpperCase();
-
- const mapKey=String(d.map||"Bermuda").trim().toLowerCase();
- const mini=safeUrl(d.minimapImage||d.mapImage)||MAP_IMAGES[mapKey]||"";
-
- if(mini){
-  $("miniImage").src=mini;
-  $("miniImage").hidden=false;
-  $("miniPlaceholder").style.display="none";
-  $("miniImage").onerror=()=>{
-   $("miniImage").hidden=true;
-   $("miniPlaceholder").style.display="grid";
-   $("miniPlaceholder").textContent=String(d.map||"MAP")+" MAP IMAGE UNAVAILABLE";
-  };
+ const logo=safeUrl(data.organizationLogo||data.orgLogo);
+ if(logo){
+  $("orgLogo").src=logo;
+  $("orgLogo").hidden=false;
  }else{
-  $("miniImage").hidden=true;
-  $("miniPlaceholder").style.display="grid";
-  $("miniPlaceholder").textContent=String(d.map||"SELECT MAP").toUpperCase()+" MAP";
+  $("orgLogo").hidden=true;
  }
 
- const squad=Array.isArray(d.squad)?d.squad:[];
- let active=d.activePlayer||squad[0]||{};
+ const game=String(data.game||"GAME 1").toUpperCase();
+ const allowedGames=["GAME 1","GAME 2","GAME 3","GAME 4","GAME 5","GAME 6"];
 
- if(typeof active==="string")active={name:active};
+ $("gameNumber").textContent=
+  allowedGames.includes(game)?game:"GAME 1";
 
- $("activeName").textContent=String(active.name||active.playerName||"ACTIVE PLAYER").toUpperCase();
- $("activeElim").textContent="ELIM "+String(active.elim??active.kills??0);
- $("roleBar").textContent=String(active.role||"RUSHER").toUpperCase();
+ const rawMap=String(data.map||"BERMUDA").toUpperCase();
 
- const hp=Number(active.hp??active.HP??200);
- const max=Math.max(1,Number(active.maxHp??active.maxHP??200));
- const valid=Number.isFinite(hp);
- const shown=valid?Math.max(0,hp):0;
+ const allowedMaps=[
+  "BERMUDA","PURGATORY","KALAHARI","NEX TERRA","NEXTERRA","SOLARA"
+ ];
 
- $("hpFill").style.width=(valid?Math.max(0,Math.min(100,shown/max*100)):0)+"%";
- $("hpText").textContent=valid?shown+"/"+max:"HP —";
- $("weaponInfo").textContent="● "+String(active.weapon||active.ammo||0);
- $("activeTeam").textContent=String(d.teamName||d.team||"TEAM").toUpperCase();
+ $("mapName").textContent=
+  allowedMaps.includes(rawMap)?rawMap:"BERMUDA";
+}
 
- const face=safeUrl(d.facecamImage||d.playerImage||d.characterImage||active.facecamImage);
+/* CASTER DATA */
+function renderCaster(data){
+ casterData=data||{};
 
- if(face){
-  $("facecamImage").src=face;
-  $("facecamImage").hidden=false;
-  $("facecamFallback").style.display="none";
+ const c1=casterData.caster1Name||"CASTER 1";
+ const c2=casterData.caster2Name||"CASTER 2";
+
+ $("caster1Name").textContent=c1;
+ $("caster2Name").textContent=c2;
+ $("bigCaster1").textContent=c1;
+ $("bigCaster2").textContent=c2;
+
+ $("caster1Input").value=c1;
+ $("caster2Input").value=c2;
+
+ $("caster1ImageInput").value=casterData.caster1Photo||"";
+ $("caster2ImageInput").value=casterData.caster2Photo||"";
+
+ const photo1=safeUrl(casterData.caster1Photo);
+ const photo2=safeUrl(casterData.caster2Photo);
+
+ setImage("caster1Photo",photo1);
+ setImage("caster2Photo",photo2);
+ setImage("bigCaster1Photo",photo1);
+ setImage("bigCaster2Photo",photo2);
+}
+
+function setImage(id,url){
+ const img=$(id);
+ if(url){
+  img.src=url;
+  img.hidden=false;
  }else{
-  $("facecamImage").hidden=true;
-  $("facecamFallback").style.display="grid";
+  img.hidden=true;
  }
-
- renderRoster(d,teams);
 }
 
-async function getJSON(path){
- const r=await fetch(database+path+".json?ts="+Date.now(),{cache:"no-store"});
- if(!r.ok)throw Error("Firebase "+r.status);
- return r.json();
+/* CASTER EDIT / SAVE */
+function editCasters(){
+ document.body.classList.add("casterEditing");
+ showStatus("EDIT MODE");
 }
 
-function setMode(mode,url){
- const m=String(mode||"MATCH").toUpperCase();
- const caster=m==="CASTER";
- const points=m==="POINTS";
+async function saveCasters(){
+ if(!uid)return showStatus("UID MISSING");
+
+ const data={
+  caster1Name:$("caster1Input").value.trim()||"CASTER 1",
+  caster2Name:$("caster2Input").value.trim()||"CASTER 2",
+  caster1Photo:safeUrl($("caster1ImageInput").value),
+  caster2Photo:safeUrl($("caster2ImageInput").value)
+ };
+
+ try{
+  await patchJSON(
+   "publicBroadcast/"+encodeURIComponent(uid)+"/casterDesk",
+   data
+  );
+
+  casterData=data;
+  renderCaster(data);
+  document.body.classList.remove("casterEditing");
+  showStatus("CASTER SAVED");
+
+ }catch(error){
+  console.log(error);
+  showStatus("SAVE FAILED: CHECK FIREBASE RULES");
+ }
+}
+
+/* SCREEN MODES */
+function setMode(mode,pointUrl){
+ const value=String(mode||"MATCH").toUpperCase();
+
+ const caster=value==="CASTER";
+ const points=value==="POINTS";
 
  $("casterDesk").style.display=caster?"flex":"none";
  $("pointTableScreen").style.display=points?"flex":"none";
  $("canvas").style.display=caster||points?"none":"block";
- $("editor").style.display=caster||points?"none":"flex";
+ $("eliminationAlert").style.display=points||caster?"none":"flex";
 
  if(points){
-  const u=safeUrl(url);
-  if(u)$("pointTableImage").src=u;
+  const url=safeUrl(pointUrl);
+  if(url)$("pointTableImage").src=url;
  }
 }
 
+/* UPDATE FROM FIREBASE */
 async function update(){
  if(!uid){
   $("teams").textContent="UID MISSING";
@@ -702,186 +637,32 @@ async function update(){
  busy=true;
 
  try{
-  const b="publicBroadcast/"+encodeURIComponent(uid)+"/";
+  const base="publicBroadcast/"+encodeURIComponent(uid)+"/";
 
-  const r=await Promise.all([
-   getJSON(b+"teams"),
-   getJSON(b+"screenMode"),
-   getJSON(b+"casterDesk"),
-   getJSON(b+"pointTableUrl"),
-   getJSON(b+"matchInfo"),
-   getJSON(b+"overlaySettings")
+  const result=await Promise.all([
+   getJSON(base+"teams"),
+   getJSON(base+"screenMode"),
+   getJSON(base+"casterDesk"),
+   getJSON(base+"pointTableUrl"),
+   getJSON(base+"overlaySettings")
   ]);
 
-  renderTeams(r[0]);
+  renderTeams(result[0]);
+  detectEliminations(result[0]);
 
-  /* CHECK FOR NEW ELIMINATION */
-  detectEliminations(r[0]);
+  renderCaster(result[2]);
+  renderSettings(result[4]);
 
-  renderMatch(r[4],r[0]);
+  setMode(result[1]||"MATCH",result[3]);
 
-  if(r[2]){
-   $("caster1").textContent=r[2].caster1Name||"CASTER 1";
-   $("caster2").textContent=r[2].caster2Name||"CASTER 2";
-  }
-
-  if(r[5]&&r[5].organizationName){
-   $("brandMark").textContent="POWERED BY "+r[5].organizationName.toUpperCase();
-  }
-
-  setMode(r[1]||"MATCH",r[3]);
-
- }catch(e){
-  console.log("VEXOIC overlay:",e);
+ }catch(error){
+  console.log("VEXOIC overlay:",error);
   $("teams").textContent="CONNECTION ERROR";
  }finally{
   busy=false;
  }
 }
 
-/* EDIT MODE */
-function toggleEdit(){
- document.body.classList.toggle("editing");
-}
-
-/* DRAG OVERLAY ITEMS */
-widgets.forEach(el=>{
- el.addEventListener("pointerdown",e=>{
-  if(!document.body.classList.contains("editing"))return;
-  if(e.target.closest("#editor"))return;
-  if(e.target.closest("#teamListResize"))return;
-
-  dragTarget=el;
-
-  const rect=el.getBoundingClientRect();
-
-  dragData={
-   x:e.clientX,
-   y:e.clientY,
-   left:rect.left,
-   top:rect.top
-  };
-
-  el.setPointerCapture(e.pointerId);
- });
-
- el.addEventListener("pointermove",e=>{
-  if(!dragTarget||dragTarget!==el||!dragData)return;
-
-  el.style.left=(dragData.left+e.clientX-dragData.x)+"px";
-  el.style.top=(dragData.top+e.clientY-dragData.y)+"px";
-  el.style.right="auto";
-  el.style.bottom="auto";
-
-  if(el.id==="scoreboard"){
-   el.style.transform="scale(var(--teamlist-scale,1))";
-  }else if(el.id!=="activeHud"){
-   el.style.transform="none";
-  }
- });
-
- el.addEventListener("pointerup",()=>{
-  dragTarget=null;
-  dragData=null;
- });
-
- el.addEventListener("pointercancel",()=>{
-  dragTarget=null;
-  dragData=null;
- });
-});
-
-/* TEAM LIST RESIZE */
-(()=>{
- const box=$("scoreboard");
- const handle=$("teamListResize");
- let resizeData=null;
-
- handle.addEventListener("pointerdown",e=>{
-  if(!document.body.classList.contains("editing"))return;
-
-  e.preventDefault();
-  e.stopPropagation();
-
-  resizeData={
-   x:e.clientX,
-   y:e.clientY,
-   scale:Number(box.dataset.scale||1)
-  };
-
-  handle.setPointerCapture(e.pointerId);
- });
-
- handle.addEventListener("pointermove",e=>{
-  if(!resizeData)return;
-
-  const dx=e.clientX-resizeData.x;
-  const dy=e.clientY-resizeData.y;
-
-  const change=Math.max(dx,dy)/220;
-  const next=Math.max(.30,Math.min(4,resizeData.scale+change));
-
-  box.dataset.scale=String(next);
-  box.style.setProperty("--teamlist-scale",next);
- });
-
- function stopResize(){
-  resizeData=null;
- }
-
- handle.addEventListener("pointerup",stopResize);
- handle.addEventListener("pointercancel",stopResize);
-})();
-
-/* SAVE ALL LAYOUT */
-function saveLayout(){
- const layout={};
-
- widgets.forEach(el=>{
-  layout[el.id]={
-   left:el.style.left,
-   top:el.style.top,
-   right:el.style.right,
-   bottom:el.style.bottom,
-   transform:el.style.transform
-  };
- });
-
- layout.scoreboardScale=Number($("scoreboard").dataset.scale||1);
-
- localStorage.setItem("vexoic_spectator_layout",JSON.stringify(layout));
-
- alert("LAYOUT SAVED");
-}
-
-/* LOAD SAVED LAYOUT */
-function loadLayout(){
- try{
-  const data=JSON.parse(localStorage.getItem("vexoic_spectator_layout")||"{}");
-
-  widgets.forEach(el=>{
-   if(data[el.id])Object.assign(el.style,data[el.id]);
-  });
-
-  if(data.scoreboardScale){
-   $("scoreboard").dataset.scale=data.scoreboardScale;
-   $("scoreboard").style.setProperty("--teamlist-scale",data.scoreboardScale);
-  }
-
- }catch(e){
-  console.log("Layout load error",e);
- }
-}
-
-/* RESET LAYOUT */
-function resetLayout(){
- if(confirm("Reset layout?")){
-  localStorage.removeItem("vexoic_spectator_layout");
-  location.reload();
- }
-}
-
-loadLayout();
 update();
 setInterval(update,1000);
 </script>
