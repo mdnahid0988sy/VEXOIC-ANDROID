@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -13,16 +14,18 @@
         android:allowBackup="true"
         android:icon="@drawable/vexoic_logo"
         android:roundIcon="@drawable/vexoic_logo"
-        android:label="PRIME ARENA"
+        android:label="PRIME ARENA BROADCAST"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
             android:name=".MainActivity"
             android:exported="true">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
 
         <service
@@ -34,10 +37,13 @@
             android:name=".FloatingControlService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
+
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Floating broadcast control panel displayed over other apps." />
+
         </service>
 
     </application>
+
 </manifest>
