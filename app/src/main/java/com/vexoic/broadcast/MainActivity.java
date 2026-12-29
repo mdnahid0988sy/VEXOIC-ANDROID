@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
         item.setOnClickListener(v -> action.run());
     }
 
-    // PREMIUM APP OWNER PROFILE
+    // APP OWNER PROFILE
 
     private void addOwnerCard() {
         LinearLayout ownerCard = new LinearLayout(this);
@@ -210,9 +210,8 @@ public class MainActivity extends Activity {
             Bitmap bitmap = BitmapFactory.decodeStream(stream);
             stream.close();
 
-            if (bitmap != null) {
-                ownerPhoto.setImageBitmap(bitmap);
-            }
+            if (bitmap != null) ownerPhoto.setImageBitmap(bitmap);
+
         } catch (Exception e) {
             ownerPhoto.setImageResource(
                 android.R.drawable.ic_menu_camera
@@ -614,6 +613,7 @@ public class MainActivity extends Activity {
 
         loadTeams();
     }
+
     // MATCH SETTINGS
 
     private void addMatchControls() {
@@ -724,9 +724,7 @@ public class MainActivity extends Activity {
             if (status != null) status.setText("Team loading failed");
             toast("Firebase error: " + e.getMessage());
         });
-    }
-
-    // RENDER TEAM CARDS
+    }    // RENDER TEAM CARDS
 
     private void renderTeams() {
         if (teamList == null) return;
@@ -758,6 +756,7 @@ public class MainActivity extends Activity {
             nameInput.setTextColor(WHITE);
             nameInput.setHintTextColor(Color.LTGRAY);
             nameInput.setBackground(shape(BG, 0));
+
             box.addView(nameInput,
                 new LinearLayout.LayoutParams(-1, dp(48)));
 
@@ -1162,3 +1161,34 @@ public class MainActivity extends Activity {
             });
         });
     }
+
+    // FIT TEXT INSIDE THUMBNAIL
+
+    private void drawFittedText(
+        Canvas canvas,
+        String text,
+        Paint paint,
+        float x,
+        float y,
+        float maxWidth,
+        float maxTextSize
+    ) {
+        if (text == null) {
+            text = "";
+        }
+
+        float originalSize = paint.getTextSize();
+        float size = maxTextSize;
+
+        paint.setTextSize(size);
+
+        while (size > 24 && paint.measureText(text) > maxWidth) {
+            size -= 2;
+            paint.setTextSize(size);
+        }
+
+        canvas.drawText(text, x, y, paint);
+        paint.setTextSize(originalSize);
+    }
+
+}
