@@ -145,6 +145,10 @@ public class MainActivity extends Activity {
 
         addNavItem(nav,"●\nBROADCAST","BROADCAST",() -> broadcastStudio());
         addNavItem(nav,"♛\nCASTER","CASTER",() -> organizationCasterDesk());
+
+        addNavItem(nav,"◈\nOVERLAY","OVERLAY",
+            () -> overlayControlScreen());
+
         addNavItem(nav,"☻\nACCOUNT","ACCOUNT",() -> accountScreen());
 
         return nav;
@@ -1034,6 +1038,172 @@ public class MainActivity extends Activity {
                 .addOnSuccessListener(a -> toast("Back to caster desk"))
                 .addOnFailureListener(e -> toast("Could not switch screen"))
         );
+    }    // OVERLAY CONTROL SYSTEM
+
+    private void overlayControlScreen() {
+        activeTab = "OVERLAY";
+
+        if (!hasAccess()) {
+            loginScreen();
+            return;
+        }
+
+        startPage("VEXOIC • OVERLAY CONTROL");
+
+        card("LIVE OVERLAY SETTINGS",
+            "Change your broadcast overlay design and publish it live.",
+            GOLD);
+
+        EditText orgName =
+            input("Organization Name", false);
+
+        EditText orgLogo =
+            input("Organization Logo URL", false);
+
+        EditText footer =
+            input("Footer Text", false);
+
+        card("SCOREBOARD POSITION",
+            "Select where the scoreboard will appear.", GOLD);
+
+        String[] positions = {
+            "TOP RIGHT",
+            "MIDDLE RIGHT",
+            "BOTTOM RIGHT",
+            "TOP LEFT",
+            "MIDDLE LEFT",
+            "BOTTOM LEFT"
+        };
+
+        Spinner positionSpinner = new Spinner(this);
+
+        ArrayAdapter<String> positionAdapter =
+            new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item,
+                positions);
+
+        positionSpinner.setAdapter(positionAdapter);
+        page.addView(positionSpinner,
+            new LinearLayout.LayoutParams(-1, dp(50)));
+
+        card("SCOREBOARD SIZE",
+            "Choose the scoreboard display size.", GOLD);
+
+        String[] sizes = {
+            "SMALL",
+            "NORMAL",
+            "LARGE"
+        };
+
+        Spinner sizeSpinner = new Spinner(this);
+
+        ArrayAdapter<String> sizeAdapter =
+            new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item,
+                sizes);
+
+        sizeSpinner.setAdapter(sizeAdapter);
+        page.addView(sizeSpinner,
+            new LinearLayout.LayoutParams(-1, dp(50)));
+
+        DatabaseReference settingsRef =
+            publicBroadcastRef().child("overlaySettings");
+
+        settingsRef.get().addOnSuccessListener(snap -> {
+
+            orgName.setText(readText(snap, "organizationName"));
+            orgLogo.setText(readText(snap, "organizationLogo"));
+            footer.setText(readText(snap, "footerText"));
+
+            String savedPosition =
+                readText(snap, "scoreboardPosition");
+
+            String savedSize =
+                readText(snap, "scoreboardSize");
+
+            int pi = Arrays.asList(positions).indexOf(savedPosition);
+            int si = Arrays.asList(sizes).indexOf(savedSize);
+
+            if (pi >= 0) positionSpinner.setSelection(pi);
+            if (si >= 0) sizeSpinner.setSelection(si);
+        });
+
+        Button save = button(
+            "SAVE & PUBLISH OVERLAY",
+            RED,
+            page
+        );
+
+        save.setOnClickListener(v -> {
+
+            String name =
+                orgName.getText().toString().trim();
+
+            String logo =
+                orgLogo.getText().toString().trim();
+
+            String footerText =
+                footer.getText().toString().trim();
+
+            if (name.isEmpty()) {
+                toast("Organization name লিখো");
+                return;
+            }
+
+            if (!logo.isEmpty() &&
+                !(logo.startsWith("https://") ||
+                  logo.startsWith("http://"))) {
+
+                toast("Logo URL সঠিক নয়");
+                return;
+            }
+
+            Map<String,Object> data = new HashMap<>();
+
+            data.put("organizationName", name);
+            data.put("organizationLogo", logo);
+            data.put("footerText", footerText);
+
+            data.put("scoreboardPosition",
+                positionSpinner.getSelectedItem().toString());
+
+            data.put("scoreboardSize",
+                sizeSpinner.getSelectedItem().toString());
+
+            data.put("updatedAt", System.currentTimeMillis());
+
+            save.setEnabled(false);
+
+            settingsRef.setValue(data)
+                .addOnSuccessListener(a -> {
+                    save.setEnabled(true);
+                    toast("Overlay settings published!");
+                })
+                .addOnFailureListener(e -> {
+                    save.setEnabled(true);
+                    toast("Publish failed: " + e.getMessage());
+                });
+        });
+
+        Button open = button(
+            "OPEN MY LIVE OVERLAY",
+            GOLD,
+            page
+        );
+
+        open.setOnClickListener(v -> openOfficialOverlay());
+
+        Button copy = button(
+            "COPY LIVE OVERLAY URL",
+            CARD,
+            page
+        );
+
+        copy.setOnClickListener(v -> copyOverlayUrl());
+
+        card("IMPORTANT",
+            "Settings Firebase-এ সংরক্ষণ হবে। ওয়েব Overlay-তেও এই settings পড়ার কোড থাকতে হবে।",
+            GOLD);
     }
 
     // ACCOUNT SCREEN
