@@ -10,7 +10,7 @@
     <application
         android:allowBackup="true"
         android:usesCleartextTraffic="true"
-        android:label="VEXOIC"
+        android:label="PRIME BRODCAST STUDIO"
         android:icon="@drawable/vexoic_logo"
         android:roundIcon="@drawable/vexoic_logo"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
