@@ -1576,6 +1576,234 @@ public class MainActivity extends Activity {
             size -= 3;
             paint.setTextSize(size);
         }
+    // ORGANIZATION CASTER DESK
+
+    private void organizationCasterDesk() {
+        activeTab = "CASTER";
+
+        if (!hasAccess()) {
+            loginScreen();
+            return;
+        }
+
+        startPage("PRIME ARENA • CASTER DESK");
+
+        card("ORGANIZATION PROFILE",
+            "Manage your organization and caster information.", GOLD);
+
+        EditText orgName = input("Organization name", false);
+        EditText casterName = input("Caster name", false);
+        EditText casterTitle = input("Caster title", false);
+        EditText casterPhoto = input("Caster photo URL", false);
+
+        Button save = button("SAVE PROFILE", RED, page);
+
+        organizationRef().get().addOnSuccessListener(snap -> {
+            orgName.setText(readText(snap, "name"));
+            casterName.setText(readText(snap, "casterName"));
+            casterTitle.setText(readText(snap, "casterTitle"));
+            casterPhoto.setText(readText(snap, "casterPhoto"));
+        });
+
+        save.setOnClickListener(v -> {
+            Map<String,Object> data = new HashMap<>();
+            data.put("name", orgName.getText().toString().trim());
+            data.put("casterName", casterName.getText().toString().trim());
+            data.put("casterTitle", casterTitle.getText().toString().trim());
+            data.put("casterPhoto", casterPhoto.getText().toString().trim());
+
+            organizationRef().updateChildren(data)
+                .addOnSuccessListener(a -> toast("Profile saved"))
+                .addOnFailureListener(e -> toast("Profile save failed"));
+        });
+    }
+
+    // ACCOUNT SCREEN
+
+    private void accountScreen() {
+        activeTab = "ACCOUNT";
+
+        FirebaseUser user = auth.getCurrentUser();
+
+        if (user == null) {
+            loginScreen();
+            return;
+        }
+
+        startPage("MY ACCOUNT");
+        addOwnerCard();
+
+        card("EMAIL",
+            user.getEmail() == null ? "Not available" : user.getEmail(),
+            GOLD);
+
+        card("ACCOUNT TYPE",
+            isAdmin() ? "ADMINISTRATOR" : "USER", RED);
+
+        Button share = button("SHARE APP", GOLD, page);
+        share.setOnClickListener(v -> shareApp());
+
+        Button logout = button("LOG OUT", RED, page);
+        logout.setOnClickListener(v -> {
+            auth.signOut();
+            loginScreen();
+        });
+    }
+
+    // SHARE APP
+
+    private void shareApp() {
+        try {
+            String apkLink =
+                "https://github.com/mdnahid0988sy/VEXOIC-ANDROID/releases/latest/download/app-debug.apk";
+
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("text/plain");
+
+            shareIntent.putExtra(
+                Intent.EXTRA_SUBJECT,
+                "PRIME ARENA BROADCAST"
+            );
+
+            shareIntent.putExtra(
+                Intent.EXTRA_TEXT,
+                "PRIME ARENA BROADCAST\n\nDownload latest APK:\n"
+                + apkLink
+            );
+
+            startActivity(Intent.createChooser(
+                shareIntent, "Share PRIME ARENA BROADCAST"
+            ));
+
+        } catch (Exception e) {
+            toast("Share করা যায়নি");
+        }
+    }
+
+    // THUMBNAIL MAKER
+
+    private void thumbnailMaker() {
+        startPage("THUMBNAIL MAKER");
+
+        EditText titleInput = input("Thumbnail title", false);
+        EditText subtitleInput = input("Subtitle", false);
+
+        Button create = button("CREATE THUMBNAIL", RED, page);
+
+        ImageView preview = new ImageView(this);
+        preview.setBackground(shape(CARD, GOLD));
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+        LinearLayout.LayoutParams previewParams =
+            new LinearLayout.LayoutParams(-1, dp(210));
+
+        previewParams.topMargin = dp(12);
+        page.addView(preview, previewParams);
+
+        create.setOnClickListener(v -> {
+            String title = titleInput.getText().toString().trim();
+            String subtitle = subtitleInput.getText().toString().trim();
+
+            if (title.isEmpty()) {
+                toast("Thumbnail title লিখো");
+                return;
+            }
+
+            Bitmap bitmap = Bitmap.createBitmap(
+                1280, 720, Bitmap.Config.ARGB_8888
+            );
+
+            Canvas canvas = new Canvas(bitmap);
+            canvas.drawColor(Color.rgb(12, 12, 20));
+
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            paint.setColor(RED);
+            canvas.drawRect(0, 0, 1280, 18, paint);
+            canvas.drawRect(0, 702, 1280, 720, paint);
+
+            paint.setColor(GOLD);
+            paint.setTextSize(55);
+            paint.setTypeface(Typeface.create(
+                "sans-serif-black", Typeface.BOLD
+            ));
+
+            canvas.drawText("PRIME ARENA", 65, 120, paint);
+
+            paint.setColor(WHITE);
+            paint.setTextSize(88);
+            paint.setTextAlign(Paint.Align.CENTER);
+
+            drawFittedText(
+                canvas, title, paint,
+                640, 390, 1100, 105
+            );
+
+            paint.setColor(GOLD);
+            paint.setTextSize(42);
+
+            canvas.drawText(subtitle, 640, 490, paint);
+
+            preview.setImageBitmap(bitmap);
+
+            Button download =
+                button("SAVE THUMBNAIL", GOLD, page);
+
+            download.setOnClickListener(saveView -> {
+                try {
+                    String fileName =
+                        "PRIME_ARENA_" + System.currentTimeMillis() + ".png";
+
+                    android.content.ContentValues values =
+                        new android.content.ContentValues();
+
+                    values.put(
+                        MediaStore.Images.Media.DISPLAY_NAME,
+                        fileName
+                    );
+
+                    values.put(
+                        MediaStore.Images.Media.MIME_TYPE,
+                        "image/png"
+                    );
+
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        values.put(
+                            MediaStore.Images.Media.RELATIVE_PATH,
+                            "Pictures/PrimeArena"
+                        );
+                    }
+
+                    Uri uri = getContentResolver().insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        values
+                    );
+
+                    if (uri == null) {
+                        toast("Image save failed");
+                        return;
+                    }
+
+                    java.io.OutputStream output =
+                        getContentResolver().openOutputStream(uri);
+
+                    if (output != null) {
+                        bitmap.compress(
+                            Bitmap.CompressFormat.PNG,
+                            100,
+                            output
+                        );
+                        output.close();
+                        toast("Thumbnail saved successfully");
+                    }
+
+                } catch (Exception e) {
+                    toast("Save failed: " + e.getMessage());
+                }
+            });
+        });
+    }
+
 
         canvas.drawText(text,x,y,paint);
     }
