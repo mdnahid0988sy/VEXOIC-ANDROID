@@ -614,968 +614,327 @@ public class MainActivity extends Activity {
 
         loadTeams();
     }
-
-    // MATCH GAME AND MAP
+    // MATCH SETTINGS
 
     private void addMatchControls() {
-        if (!hasAccess()) return;
+        card("MATCH SETTINGS", "Select game and map", GOLD);
 
-        card("MATCH SETTINGS","Select current game and map",GOLD);
-
-        page.addView(label("SELECT GAME",13,GOLD));
-
-        ArrayList<String> games = new ArrayList<>();
-        for (int i=1;i<=6;i++) games.add("Game "+i);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(0);
 
         Spinner gameSpinner = new Spinner(this);
-        ArrayAdapter<String> gameAdapter = new ArrayAdapter<>(
-            this,android.R.layout.simple_spinner_item,games);
+        Spinner mapSpinner = new Spinner(this);
 
-        gameAdapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item);
+        String[] games = {
+            "Game 1", "Game 2", "Game 3",
+            "Game 4", "Game 5", "Game 6"
+        };
+
+        String[] maps = {
+            "Bermuda", "Purgatory", "Kalahari",
+            "Nexterra", "Solara"
+        };
+
+        ArrayAdapter<String> gameAdapter =
+            new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, games);
+
+        ArrayAdapter<String> mapAdapter =
+            new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, maps);
 
         gameSpinner.setAdapter(gameAdapter);
-        page.addView(gameSpinner);
-
-        page.addView(label("SELECT MAP",13,GOLD));
-
-        ArrayList<String> maps = new ArrayList<>(Arrays.asList(
-            "Bermuda","Purgatory","Kalahari","Nexterra","Solara"
-        ));
-
-        Spinner mapSpinner = new Spinner(this);
-        ArrayAdapter<String> mapAdapter = new ArrayAdapter<>(
-            this,android.R.layout.simple_spinner_item,maps);
-
-        mapAdapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item);
-
         mapSpinner.setAdapter(mapAdapter);
-        page.addView(mapSpinner);
 
-        Button saveMatch = button("SAVE GAME & MAP",GOLD,page);
+        row.addView(gameSpinner,
+            new LinearLayout.LayoutParams(0, dp(50), 1));
 
-        matchInfoRef().addListenerForSingleValueEvent(
-            new ValueEventListener() {
-                @Override
-                public void onDataChange(DataSnapshot snap) {
-                    String game = snap.child("game").getValue(String.class);
-                    String map = snap.child("map").getValue(String.class);
+        row.addView(mapSpinner,
+            new LinearLayout.LayoutParams(0, dp(50), 1));
 
-                    if (game != null) {
-                        int p = games.indexOf(game);
-                        if (p >= 0) gameSpinner.setSelection(p);
-                    }
+        page.addView(row);
 
-                    if (map != null) {
-                        int p = maps.indexOf(map);
-                        if (p >= 0) mapSpinner.setSelection(p);
-                    }
-                }
+        Button saveSettings =
+            button("SAVE MATCH SETTINGS", GOLD, page);
 
-                @Override
-                public void onCancelled(DatabaseError error) {
-                    toast("Match Info Load Failed");
-                }
-            }
-        );
-
-        saveMatch.setOnClickListener(v -> {
+        saveSettings.setOnClickListener(v -> {
             Map<String,Object> data = new HashMap<>();
-            data.put("game",gameSpinner.getSelectedItem().toString());
-            data.put("map",mapSpinner.getSelectedItem().toString());
-            saveMatch.setEnabled(false);
-            saveMatch.setText("SAVING...");
+            data.put("game", gameSpinner.getSelectedItem().toString());
+            data.put("map", mapSpinner.getSelectedItem().toString());
+            data.put("updatedAt", System.currentTimeMillis());
 
             matchInfoRef().updateChildren(data)
-                .addOnSuccessListener(unused -> {
-                    saveMatch.setEnabled(true);
-                    saveMatch.setText("SAVED ✓");
-                    toast("Game ও Map আপডেট হয়েছে");
-                })
-                .addOnFailureListener(error -> {
-                    saveMatch.setEnabled(true);
-                    saveMatch.setText("SAVE FAILED - RETRY");
-                    toast(error.getMessage());
-                });
+                .addOnSuccessListener(a ->
+                    toast("Match settings saved"))
+                .addOnFailureListener(e ->
+                    toast("Settings save failed: " + e.getMessage()));
         });
 
-        if (isAdmin()) {
-            Button reset = button("END MATCH / RESET",RED,page);
-            reset.setOnClickListener(v -> confirmReset(false));
+        matchInfoRef().get().addOnSuccessListener(snap -> {
+            String savedGame = readText(snap, "game");
+            String savedMap = readText(snap, "map");
 
-            Button clear = button("END TOURNAMENT / CLEAR ALL",CARD,page);
-            clear.setOnClickListener(v -> confirmReset(true));
-        }
+            int gi = Arrays.asList(games).indexOf(savedGame);
+            int mi = Arrays.asList(maps).indexOf(savedMap);
+
+            if (gi >= 0) gameSpinner.setSelection(gi);
+            if (mi >= 0) mapSpinner.setSelection(mi);
+        });
     }
 
-    // LOAD TEAMS
+    // LOAD 12 TEAMS
 
     private void loadTeams() {
-        myTeams().addListenerForSingleValueEvent(
-            new ValueEventListener() {
-                @Override
-                public void onDataChange(DataSnapshot snap) {
-                    teams.clear();
+        if (status != null) status.setText("Loading teams...");
 
-                    for (int i=0;i<12;i++) {
-                        Team t = new Team();
-                        DataSnapshot x = snap.child(String.valueOf(i));
+        myTeams().get().addOnSuccessListener(snapshot -> {
+            teams.clear();
 
-                        String name = x.child("name").getValue(String.class);
-                        t.name = name == null ? "TEAM "+(i+1) : name;
+            for (int i = 0; i < 12; i++) {
+                Team team = new Team();
 
-                        String logo = x.child("logo").getValue(String.class);
-                        t.logo = logo == null ? "" : logo;
+                DataSnapshot item = snapshot.child(String.valueOf(i));
 
-                        Long k = x.child("kills").getValue(Long.class);
-                        t.kills = k == null ? 0 : k.intValue();
+                team.name = readText(item, "name");
+                team.logo = readText(item, "logo");
 
-                        Boolean e = x.child("eliminated").getValue(Boolean.class);
-                        t.eliminated = e != null && e;
+                Long kills = item.child("kills").getValue(Long.class);
+                team.kills = kills == null ? 0 : kills.intValue();
 
-                        teams.add(t);
-                    }
+                Boolean eliminated =
+                    item.child("eliminated").getValue(Boolean.class);
 
-                    if (status != null) status.setText("১২টি টিম প্রস্তুত");
-                    renderTeams();
+                team.eliminated =
+                    eliminated != null && eliminated;
+
+                if (team.name.isEmpty()) {
+                    team.name = "TEAM " + (i + 1);
                 }
 
-                @Override
-                public void onCancelled(DatabaseError e) {
-                    if (status != null)
-                        status.setText("Database Error: "+e.getMessage());
-                }
+                teams.add(team);
             }
-        );
+
+            if (status != null) {
+                status.setText("12 Teams Loaded Successfully");
+            }
+
+            renderTeams();
+
+        }).addOnFailureListener(e -> {
+            if (status != null) status.setText("Team loading failed");
+            toast("Firebase error: " + e.getMessage());
+        });
     }
 
-    // TEAM LIST
+    // RENDER TEAM CARDS
 
     private void renderTeams() {
         if (teamList == null) return;
 
         teamList.removeAllViews();
 
-        for (int i=0;i<teams.size();i++) {
+        for (int i = 0; i < teams.size(); i++) {
             final int index = i;
-            Team t = teams.get(i);
+            Team team = teams.get(i);
 
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(1);
-            box.setPadding(dp(10),dp(8),dp(10),dp(8));
-            box.setBackground(shape(CARD,t.eliminated ? RED : GOLD));
+            box.setPadding(dp(12), dp(10), dp(12), dp(10));
+            box.setBackground(shape(CARD, GOLD));
 
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1,-2);
-            bp.topMargin = dp(10);
-            box.setLayoutParams(bp);
+            LinearLayout.LayoutParams boxParams =
+                new LinearLayout.LayoutParams(-1, -2);
 
-            TextView teamTitle = label(
-                "TEAM "+(i+1),16,GOLD);
-            box.addView(teamTitle);
+            boxParams.topMargin = dp(10);
+            teamList.addView(box, boxParams);
 
-            EditText name = new EditText(this);
-            name.setText(t.name);
-            name.setHint("Team Name");
-            name.setTextColor(WHITE);
-            name.setHintTextColor(Color.LTGRAY);
-            name.setSingleLine(true);
-            name.setBackground(shape(BG,0));
-            box.addView(name,
-                new LinearLayout.LayoutParams(-1,dp(48)));
+            box.addView(label(
+                "TEAM " + (i + 1), 16, GOLD));
 
-            name.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
-                public void onTextChanged(CharSequence s,int a,int b,int c) {
-                    teams.get(index).name = s.toString();
-                }
-                public void afterTextChanged(Editable e) {}
-            });
+            EditText nameInput = new EditText(this);
+            nameInput.setSingleLine(true);
+            nameInput.setText(team.name);
+            nameInput.setHint("Team name");
+            nameInput.setTextColor(WHITE);
+            nameInput.setHintTextColor(Color.LTGRAY);
+            nameInput.setBackground(shape(BG, 0));
+            box.addView(nameInput,
+                new LinearLayout.LayoutParams(-1, dp(48)));
 
-            EditText logo = new EditText(this);
-            logo.setText(t.logo);
-            logo.setHint("Team Logo HTTPS URL");
-            logo.setTextColor(WHITE);
-            logo.setHintTextColor(Color.LTGRAY);
-            logo.setSingleLine(true);
-            logo.setBackground(shape(BG,0));
-            box.addView(logo,
-                new LinearLayout.LayoutParams(-1,dp(48)));
+            TextView killText =
+                label("KILLS: " + team.kills, 18, WHITE);
 
-            logo.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
-                public void onTextChanged(CharSequence s,int a,int b,int c) {
-                    teams.get(index).logo = s.toString();
-                }
-                public void afterTextChanged(Editable e) {}
-            });
+            box.addView(killText);
 
-            TextView count = label(
-                "KILLS: "+t.kills+
-                (t.eliminated ? " • ELIMINATED" : ""),
-                15,t.eliminated ? RED : GOLD);
+            TextView eliminatedText = label(
+                team.eliminated ? "ELIMINATED" : "ACTIVE",
+                13,
+                team.eliminated ? RED : GOLD
+            );
 
-            box.addView(count);
+            box.addView(eliminatedText);
 
-            LinearLayout actions = new LinearLayout(this);
-            box.addView(actions);
+            LinearLayout controls = new LinearLayout(this);
+            controls.setOrientation(0);
+            box.addView(controls);
 
-            Button minus = smallButton("−",CARD,actions);
-            Button plus = smallButton("+ KILL",GOLD,actions);
-            Button elim = smallButton(
-                t.eliminated ? "REACTIVATE" : "ELIMINATED",
-                t.eliminated ? CARD : RED,actions);
+            Button minus = smallButton("− KILL", CARD, controls);
+            Button plus = smallButton("+ KILL", RED, controls);
+            Button eliminate =
+                smallButton("ELIMINATE", GOLD, controls);
+
+            Button saveName =
+                button("SAVE TEAM NAME", CARD, box);
 
             minus.setOnClickListener(v -> {
-                if (teams.get(index).kills > 0)
+                if (teams.get(index).kills > 0) {
                     teams.get(index).kills--;
-                updateCount(count,index);
+                    updateTeam(index);
+                    renderTeams();
+                }
             });
 
             plus.setOnClickListener(v -> {
-                if (!teams.get(index).eliminated)
-                    teams.get(index).kills++;
-                updateCount(count,index);
+                teams.get(index).kills++;
+                updateTeam(index);
+                renderTeams();
             });
 
-            elim.setOnClickListener(v -> {
-                Team x = teams.get(index);
-                x.eliminated = !x.eliminated;
-                updateCount(count,index);
-                elim.setText(x.eliminated ? "REACTIVATE" : "ELIMINATED");
+            eliminate.setOnClickListener(v -> {
+                teams.get(index).eliminated =
+                    !teams.get(index).eliminated;
 
-                if (x.eliminated) showElimination(x.name);
+                updateTeam(index);
+                renderTeams();
             });
 
-            Button saveOne = button("SAVE TEAM "+(index+1),GOLD,box);
-            saveOne.setOnClickListener(v -> {
-                teams.get(index).name = name.getText().toString().trim();
-                teams.get(index).logo = logo.getText().toString().trim();
+            saveName.setOnClickListener(v -> {
+                String name = nameInput.getText()
+                    .toString().trim();
 
-                saveOne.setText("SAVING...");
-                saveOne.setEnabled(false);
-                saveSingleTeam(index,saveOne);
+                if (name.isEmpty()) {
+                    toast("Team name লিখো");
+                    return;
+                }
+
+                teams.get(index).name = name;
+                updateTeam(index);
+                renderTeams();
+                toast("Team name saved");
             });
-
-            LinearLayout.LayoutParams itemParams =
-                new LinearLayout.LayoutParams(-1,-2);
-            itemParams.topMargin = dp(10);
-            teamList.addView(box,itemParams);
         }
     }
 
-    // SAVE TEAM
+    // UPDATE ONE TEAM
 
-    private void saveSingleTeam(int index,Button saveButton) {
-        if (!hasAccess()) return;
+    private void updateTeam(int index) {
+        if (index < 0 || index >= teams.size()) return;
 
-        Team t = teams.get(index);
-
-        Map<String,Object> item = new HashMap<>();
-        item.put("name",t.name);
-        item.put("logo",t.logo);
-        item.put("kills",t.kills);
-        item.put("eliminated",t.eliminated);
-
-        myTeams().child(String.valueOf(index)).setValue(item)
-            .addOnSuccessListener(v ->
-                publicTeams().child(String.valueOf(index)).setValue(item)
-                    .addOnSuccessListener(publicResult -> {
-                        saveButton.setEnabled(true);
-                        saveButton.setText("SAVED ✓");
-                        if (status != null)
-                            status.setText("TEAM "+(index+1)+" saved");
-                        toast("Team "+(index+1)+" Updated");
-                    })
-                    .addOnFailureListener(e -> {
-                        saveButton.setEnabled(true);
-                        saveButton.setText("PUBLIC SAVE FAILED - RETRY");
-                        if (status != null)
-                            status.setText("Public save failed: "+e.getMessage());
-                    })
-            )
-            .addOnFailureListener(e -> {
-                saveButton.setEnabled(true);
-                saveButton.setText("SAVE FAILED - RETRY");
-                if (status != null)
-                    status.setText("Private save failed: "+e.getMessage());
-            });
-    }
-
-    private void updateCount(TextView view,int index) {
-        Team t = teams.get(index);
-
-        view.setText("KILLS: "+t.kills+
-            (t.eliminated ? " • ELIMINATED" : ""));
-
-        view.setTextColor(t.eliminated ? RED : GOLD);
-
-        if (!hasAccess()) return;
+        Team team = teams.get(index);
 
         Map<String,Object> data = new HashMap<>();
-        data.put("kills",t.kills);
-        data.put("eliminated",t.eliminated);
+        data.put("name", team.name);
+        data.put("logo", team.logo);
+        data.put("kills", team.kills);
+        data.put("eliminated", team.eliminated);
 
-        String path = String.valueOf(index);
+        String key = String.valueOf(index);
 
-        myTeams().child(path).updateChildren(data)
+        myTeams().child(key).updateChildren(data)
             .addOnFailureListener(e ->
-                toast("Private Update Failed: "+e.getMessage()));
+                toast("Team update failed"));
 
-        publicTeams().child(path).updateChildren(data)
+        publicTeams().child(key).updateChildren(data)
             .addOnFailureListener(e ->
-                toast("Public Update Failed: "+e.getMessage()));
-    }
-
-    // RESET MATCH / TOURNAMENT
-
-    private void confirmReset(boolean clearTournament) {
-        if (!isAdmin()) {
-            toast("Admin only");
-            return;
-        }
-
-        String title = clearTournament
-            ? "END TOURNAMENT?"
-            : "END MATCH / RESET?";
-
-        String message = clearTournament
-            ? "সব ১২টি টিমের নাম, Logo, Kill ও Elimination মুছে যাবে।"
-            : "সব টিমের Kill শূন্য হবে এবং Elimination বন্ধ হবে। নাম ও Logo থাকবে।";
-
-        new AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setNegativeButton("CANCEL",null)
-            .setPositiveButton("CONFIRM",(dialog,which) ->
-                performReset(clearTournament))
-            .show();
-    }
-
-    private void performReset(boolean clearTournament) {
-        if (!isAdmin()) return;
-
-        Map<String,Object> updates = new HashMap<>();
-
-        for (int i=0;i<12;i++) {
-            String index = String.valueOf(i);
-
-            String privatePath =
-                "users/"+ADMIN_UID+"/broadcast/teams/"+index+"/";
-
-            String publicPath =
-                "publicBroadcast/"+ADMIN_UID+"/teams/"+index+"/";
-
-            updates.put(privatePath+"kills",0);
-            updates.put(privatePath+"eliminated",false);
-
-            updates.put(publicPath+"kills",0);
-            updates.put(publicPath+"eliminated",false);
-
-            if (clearTournament) {
-                updates.put(privatePath+"name","");
-                updates.put(privatePath+"logo","");
-                updates.put(publicPath+"name","");
-                updates.put(publicPath+"logo","");
-            }
-        }
-
-        if (clearTournament) {
-            updates.put(
-                "publicBroadcast/"+ADMIN_UID+"/matchInfo/game",
-                "Game 1"
-            );
-            updates.put(
-                "publicBroadcast/"+ADMIN_UID+"/matchInfo/map",
-                "Bermuda"
-            );
-        }
-
-        if (status != null) status.setText("RESETTING...");
-
-        db.updateChildren(updates)
-            .addOnSuccessListener(unused -> {
-                for (Team t : teams) {
-                    t.kills = 0;
-                    t.eliminated = false;
-
-                    if (clearTournament) {
-                        t.name = "";
-                        t.logo = "";
-                    }
-                }
-
-                if (status != null) {
-                    status.setText(clearTournament
-                        ? "TOURNAMENT CLEARED"
-                        : "MATCH RESET SUCCESSFUL");
-                }
-
-                if (teamList != null) renderTeams();
-
-                toast(clearTournament
-                    ? "Tournament cleared successfully"
-                    : "Match reset successfully");
-            })
-            .addOnFailureListener(error -> {
-                if (status != null) status.setText("RESET FAILED");
-                toast("Reset failed: "+error.getMessage());
-            });
-    }
-
-    // ELIMINATION POPUP
-
-    private void showElimination(String team) {
-        TextView view = new TextView(this);
-        view.setText("✦ "+team.toUpperCase(Locale.ROOT)+" ✦\n\nELIMINATED");
-        view.setTextColor(WHITE);
-        view.setTextSize(23);
-        view.setGravity(Gravity.CENTER);
-        view.setTypeface(null,1);
-        view.setPadding(dp(20),dp(35),dp(20),dp(35));
-        view.setBackground(shape(Color.rgb(75,8,24),GOLD));
-
-        AlertDialog dialog =
-            new AlertDialog.Builder(this).setView(view).create();
-
-        dialog.show();
-
-        view.setScaleX(.3f);
-        view.setScaleY(.3f);
-        view.setAlpha(0f);
-
-        view.animate().scaleX(1f).scaleY(1f).alpha(1f)
-            .setDuration(500).start();
-
-        view.postDelayed(() -> {
-            if (dialog.isShowing()) dialog.dismiss();
-        },5000);
+                toast("Public team update failed"));
     }
 
     // SAVE ALL TEAMS
 
     private void saveTeams() {
-        if (!hasAccess()) return;
+        Map<String,Object> all = new HashMap<>();
 
-        status.setText("Saving your teams...");
-        ArrayList<Map<String,Object>> data = new ArrayList<>();
-
-        for (Team t:teams) {
-            Map<String,Object> item = new HashMap<>();
-            item.put("name",t.name);
-            item.put("logo",t.logo);
-            item.put("kills",t.kills);
-            item.put("eliminated",t.eliminated);
-            data.add(item);
-        }
-
-        myTeams().setValue(data)
-            .addOnSuccessListener(v ->
-                publicTeams().setValue(data)
-                    .addOnSuccessListener(publicResult ->
-                        status.setText("All 12 teams saved!"))
-                    .addOnFailureListener(e ->
-                        status.setText("Public save failed: "+e.getMessage()))
-            )
-            .addOnFailureListener(e ->
-                status.setText("Private save failed: "+e.getMessage()));
-    }
-
-    // CASTER DESK
-
-    private void organizationCasterDesk() {
-        if (!hasAccess()) {
-            loginScreen();
-            return;
-        }
-
-        activeTab = "CASTER";
-        startPage("PRIME ARENA • CASTER DESK");
-
-        LinearLayout header = new LinearLayout(this);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(10),dp(8),dp(10),dp(8));
-        header.setBackground(shape(CARD,RED));
-        page.addView(header);
-
-        TextView brand = label("♛ PRIME ARENA",22,WHITE);
-        header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        header.addView(label("● ONLINE",12,Color.GREEN));
-
-        TextView title = label("CASTER DESK",23,GOLD);
-        title.setGravity(Gravity.CENTER);
-        page.addView(title);
-
-        TextView subtitle = label(
-            "OFFICIAL BROADCAST TEAM",11,Color.LTGRAY);
-        subtitle.setGravity(Gravity.CENTER);
-        page.addView(subtitle);
-
-        LinearLayout org = new LinearLayout(this);
-        org.setGravity(Gravity.CENTER_VERTICAL);
-        org.setPadding(dp(10),dp(10),dp(10),dp(10));
-        org.setBackground(shape(CARD,GOLD));
-        page.addView(org);
-
-        ImageView orgPhoto = new ImageView(this);
-        orgPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        org.addView(orgPhoto,
-            new LinearLayout.LayoutParams(dp(85),dp(85)));
-
-        LinearLayout orgInfo = new LinearLayout(this);
-        orgInfo.setOrientation(1);
-        orgInfo.setPadding(dp(10),0,0,0);
-        org.addView(orgInfo,
-            new LinearLayout.LayoutParams(0,-2,1));
-
-        orgInfo.addView(label("ORGANIZATION",11,GOLD));
-        TextView orgName = label("Loading...",19,WHITE);
-        orgInfo.addView(orgName);
-        orgInfo.addView(label("OFFICIAL PARTNER",10,Color.LTGRAY));
-
-        page.addView(label("CASTER LINEUP",17,GOLD));
-
-        LinearLayout row = new LinearLayout(this);
-        page.addView(row);
-
-        LinearLayout c1 = casterCard("CASTER 1");
-        LinearLayout c2 = casterCard("CASTER 2");
-
-        LinearLayout.LayoutParams cp =
-            new LinearLayout.LayoutParams(0,-2,1);
-        cp.setMargins(dp(3),dp(3),dp(3),dp(3));
-        row.addView(c1,cp);
-
-        LinearLayout.LayoutParams cp2 =
-            new LinearLayout.LayoutParams(0,-2,1);
-        cp2.setMargins(dp(3),dp(3),dp(3),dp(3));
-        row.addView(c2,cp2);
-
-        ImageView p1 = (ImageView)c1.getTag();
-        ImageView p2 = (ImageView)c2.getTag();
-
-        TextView n1 = (TextView)c1.getChildAt(2);
-        TextView n2 = (TextView)c2.getChildAt(2);
-
-        TextView live = label(
-            "● LIVE DATA • FIREBASE",11,Color.GREEN);
-        live.setGravity(Gravity.CENTER);
-        page.addView(live);
-
-        Button edit = button(
-            "EDIT MY ORGANIZATION & CASTERS",RED,page);
-        edit.setOnClickListener(v -> organizationCasterEdit());
-
-        Button refresh = button("REFRESH DATA",CARD,page);
-        refresh.setOnClickListener(v -> organizationCasterDesk());
-
-        organizationRef().addListenerForSingleValueEvent(
-            new ValueEventListener() {
-                @Override
-                public void onDataChange(DataSnapshot snap) {
-                    String name = readText(snap,"organizationName");
-
-                    orgName.setText(name.isEmpty() ?
-                        "YOUR ORGANIZATION" : name);
-
-                    n1.setText(readText(snap,"caster1Name"));
-                    n2.setText(readText(snap,"caster2Name"));
-
-                    loadImageUrl(orgPhoto,
-                        readText(snap,"organizationLogo"));
-
-                    loadImageUrl(p1,
-                        readText(snap,"caster1Photo"));
-
-                    loadImageUrl(p2,
-                        readText(snap,"caster2Photo"));
-                }
-
-                @Override
-                public void onCancelled(DatabaseError error) {
-                    live.setText("DATABASE ERROR");
-                }
-            }
-        );
-    }
-
-    private LinearLayout casterCard(String title) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        box.setPadding(dp(7),dp(7),dp(7),dp(7));
-        box.setBackground(shape(CARD,RED));
-
-        TextView tag = label(title,12,WHITE);
-        tag.setGravity(Gravity.CENTER);
-        box.addView(tag);
-
-        ImageView photo = new ImageView(this);
-        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        photo.setBackground(shape(BG,GOLD));
-
-        LinearLayout.LayoutParams pp =
-            new LinearLayout.LayoutParams(-1,dp(135));
-        pp.topMargin = dp(5);
-        box.addView(photo,pp);
-
-        TextView name = label("Caster Name",14,WHITE);
-        name.setGravity(Gravity.CENTER);
-        box.addView(name);
-
-        TextView role = label("PRIME ARENA CASTER",10,Color.LTGRAY);
-        role.setGravity(Gravity.CENTER);
-        box.addView(role);
-
-        box.setTag(photo);
-        return box;
-    }
-
-    private void loadImageUrl(ImageView target,String link) {
-        if (link == null || link.trim().isEmpty()) return;
-
-        new Thread(() -> {
-            try {
-                Bitmap bitmap = BitmapFactory.decodeStream(
-                    new URL(link.trim()).openStream());
-
-                if (bitmap != null) {
-                    runOnUiThread(() ->
-                        target.setImageBitmap(bitmap));
-                }
-            } catch (Exception ignored) {}
-        }).start();
-    }
-
-    // EDIT ORGANIZATION
-
-    private void organizationCasterEdit() {
-        if (!hasAccess()) {
-            loginScreen();
-            return;
-        }
-
-        startPage("EDIT CASTER INFORMATION");
-
-        EditText orgName = input("Organization Name",false);
-        EditText orgLogo = input("Organization Logo HTTPS URL",false);
-        EditText c1Name = input("Caster 1 Name",false);
-        EditText c1Photo = input("Caster 1 Photo HTTPS URL",false);
-        EditText c2Name = input("Caster 2 Name",false);
-        EditText c2Photo = input("Caster 2 Photo HTTPS URL",false);
-
-        organizationRef().addListenerForSingleValueEvent(
-            new ValueEventListener() {
-                @Override
-                public void onDataChange(DataSnapshot snap) {
-                    orgName.setText(readText(snap,"organizationName"));
-                    orgLogo.setText(readText(snap,"organizationLogo"));
-                    c1Name.setText(readText(snap,"caster1Name"));
-                    c1Photo.setText(readText(snap,"caster1Photo"));
-                    c2Name.setText(readText(snap,"caster2Name"));
-                    c2Photo.setText(readText(snap,"caster2Photo"));
-                }
-
-                @Override
-                public void onCancelled(DatabaseError error) {
-                    toast("Firebase load failed");
-                }
-            }
-        );
-
-        Button save = button("SAVE / UPDATE",RED,page);
-
-        save.setOnClickListener(v -> {
-            if (!hasAccess()) return;
+        for (int i = 0; i < teams.size(); i++) {
+            Team team = teams.get(i);
 
             Map<String,Object> data = new HashMap<>();
+            data.put("name", team.name);
+            data.put("logo", team.logo);
+            data.put("kills", team.kills);
+            data.put("eliminated", team.eliminated);
 
-            data.put("organizationName",
-                orgName.getText().toString().trim());
-            data.put("organizationLogo",
-                orgLogo.getText().toString().trim());
-            data.put("caster1Name",
-                c1Name.getText().toString().trim());
-            data.put("caster1Photo",
-                c1Photo.getText().toString().trim());
-            data.put("caster2Name",
-                c2Name.getText().toString().trim());
-            data.put("caster2Photo",
-                c2Photo.getText().toString().trim());
+            all.put(String.valueOf(i), data);
+        }
 
-            save.setEnabled(false);
-            save.setText("SAVING...");
-
-            organizationRef().updateChildren(data)
-                .addOnSuccessListener(result ->
-                    publicBroadcastRef().child("casterDesk")
-                        .setValue(data)
-                        .addOnSuccessListener(publicResult -> {
-                            toast("Caster Desk Updated!");
-                            organizationCasterDesk();
-                        })
-                        .addOnFailureListener(error -> {
-                            save.setEnabled(true);
-                            save.setText("RETRY SAVE");
-                            toast("Public Save Failed: "+error.getMessage());
-                        })
-                )
-                .addOnFailureListener(error -> {
-                    save.setEnabled(true);
-                    save.setText("SAVE / UPDATE");
-                    toast("Save Failed: "+error.getMessage());
-                });
-        });
+        myTeams().setValue(all)
+            .addOnSuccessListener(a -> {
+                publicTeams().setValue(all)
+                    .addOnSuccessListener(b ->
+                        toast("All 12 teams saved"))
+                    .addOnFailureListener(e ->
+                        toast("Public save failed"));
+            })
+            .addOnFailureListener(e ->
+                toast("Save failed: " + e.getMessage()));
     }
 
-    // ACCOUNT
+    // RESET MATCH
 
-    private void accountScreen() {
-        activeTab = "ACCOUNT";
-
-        FirebaseUser user = auth.getCurrentUser();
-
-        if (user == null) {
-            loginScreen();
+    private void resetMatch() {
+        if (!isAdmin()) {
+            toast("Only Admin can reset match");
             return;
         }
 
-        startPage("ACCOUNT");
-        addOwnerCard();
+        new AlertDialog.Builder(this)
+            .setTitle("RESET MATCH?")
+            .setMessage("সব Team-এর Kill এবং Elimination reset হবে।")
+            .setNegativeButton("CANCEL", (d,w) -> d.dismiss())
+            .setPositiveButton("RESET", (d,w) -> {
 
-        card("ACCOUNT EMAIL",
-            user.getEmail() == null ? "No email" : user.getEmail(),
-            GOLD);
-
-        card("ACCOUNT TYPE",
-            isAdmin() ? "ADMINISTRATOR" : "BROADCAST USER",
-            RED);
-
-        Button copy = button("COPY MY OVERLAY URL",GOLD,page);
-        copy.setOnClickListener(v -> copyOverlayUrl());
-
-        Button share = button("SHARE APP",RED,page);
-        share.setOnClickListener(v -> shareApp());
-
-        Button logout = button("LOG OUT",CARD,page);
-        logout.setOnClickListener(v -> {
-            auth.signOut();
-            loginScreen();
-        });
-    }
-
-    // SHARE APP
-
-    private void shareApp() {
-        try {
-            Intent shareIntent = new Intent(Intent.ACTION_SEND);
-            shareIntent.setType("text/plain");
-            shareIntent.putExtra(
-                Intent.EXTRA_SUBJECT,
-                "PRIME ARENA BROADCAST"
-            );
-            shareIntent.putExtra(
-                Intent.EXTRA_TEXT,
-                "PRIME ARENA BROADCAST App\n\nDownload / Open:\nhttps://github.com/mdnahid0988sy/VEXOIC-ANDROID"
-            );
-
-            startActivity(Intent.createChooser(
-                shareIntent,"Share PRIME ARENA BROADCAST"
-            ));
-        } catch (Exception e) {
-            toast("Share করা যায়নি");
-        }
-    }
-
-    // THUMBNAIL MAKER
-
-    private void thumbnailMaker() {
-        activeTab = "HOME";
-        startPage("PRIME ARENA • THUMBNAIL MAKER");
-
-        card("ESPORTS THUMBNAIL DESIGN",
-            "Create a simple broadcast thumbnail and save it as an image.",GOLD);
-
-        EditText titleInput = input("Main Title",false);
-        titleInput.setText("PRIME ARENA");
-
-        EditText subtitleInput = input("Subtitle / Match Details",false);
-        subtitleInput.setText("FREE FIRE LIVE");
-
-        EditText gameInput = input("Game / Map Name",false);
-        gameInput.setText("BATTLE ARENA");
-
-        Spinner themeSpinner = new Spinner(this);
-        ArrayList<String> themes = new ArrayList<>(
-            Arrays.asList("RED GOLD","DARK RED","GOLD BLACK")
-        );
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-            this,android.R.layout.simple_spinner_item,themes
-        );
-        adapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        );
-        themeSpinner.setAdapter(adapter);
-        page.addView(label("SELECT DESIGN THEME",13,GOLD));
-        page.addView(themeSpinner);
-
-        ImageView preview = new ImageView(this);
-        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        preview.setBackground(shape(CARD,GOLD));
-
-        LinearLayout.LayoutParams previewParams =
-            new LinearLayout.LayoutParams(-1,dp(210));
-        previewParams.topMargin = dp(12);
-        page.addView(preview,previewParams);
-
-        Button generate = button("GENERATE PREVIEW",RED,page);
-        Button save = button("SAVE THUMBNAIL PNG",GOLD,page);
-        save.setEnabled(false);
-
-        final Bitmap[] generated = new Bitmap[1];
-
-        generate.setOnClickListener(v -> {
-            String title = titleInput.getText().toString().trim();
-            String subtitle = subtitleInput.getText().toString().trim();
-            String game = gameInput.getText().toString().trim();
-
-            if (title.isEmpty()) {
-                toast("Main Title লিখো");
-                return;
-            }
-
-            int theme = themeSpinner.getSelectedItemPosition();
-
-            generated[0] = makeThumbnailBitmap(
-                title,subtitle,game,theme
-            );
-
-            preview.setImageBitmap(generated[0]);
-            save.setEnabled(true);
-            toast("Thumbnail Preview তৈরি হয়েছে");
-        });
-
-        save.setOnClickListener(v -> {
-            if (generated[0] == null) {
-                toast("আগে Preview তৈরি করো");
-                return;
-            }
-
-            try {
-                String path = MediaStore.Images.Media.insertImage(
-                    getContentResolver(),
-                    generated[0],
-                    "PRIME_ARENA_THUMBNAIL",
-                    "PRIME ARENA Broadcast Thumbnail"
-                );
-
-                if (path != null) {
-                    toast("Thumbnail Gallery-তে Save হয়েছে");
-                } else {
-                    toast("Save করা যায়নি");
+                for (Team team : teams) {
+                    team.kills = 0;
+                    team.eliminated = false;
                 }
-            } catch (Exception e) {
-                toast("Save Error: "+e.getMessage());
-            }
-        });
+
+                saveTeams();
+                renderTeams();
+
+                toast("Match reset completed");
+            })
+            .show();
     }
 
-    private Bitmap makeThumbnailBitmap(
-        String title,String subtitle,String game,int theme
-    ) {
-        int width = 1280;
-        int height = 720;
+    // RESET FULL TOURNAMENT
 
-        Bitmap bitmap = Bitmap.createBitmap(
-            width,height,Bitmap.Config.ARGB_8888
-        );
-
-        Canvas canvas = new Canvas(bitmap);
-
-        int background = Color.rgb(8,8,14);
-        int accent = RED;
-        int secondary = GOLD;
-
-        if (theme == 1) {
-            background = Color.rgb(35,4,12);
-            accent = Color.rgb(180,0,25);
-        } else if (theme == 2) {
-            background = Color.rgb(15,13,5);
-            accent = GOLD;
-            secondary = Color.WHITE;
+    private void resetTournament() {
+        if (!isAdmin()) {
+            toast("Only Admin can reset tournament");
+            return;
         }
 
-        canvas.drawColor(background);
+        new AlertDialog.Builder(this)
+            .setTitle("RESET TOURNAMENT?")
+            .setMessage("সব 12 Team-এর data reset হবে।")
+            .setNegativeButton("CANCEL", (d,w) -> d.dismiss())
+            .setPositiveButton("RESET ALL", (d,w) -> {
 
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(accent);
+                for (int i = 0; i < teams.size(); i++) {
+                    Team team = teams.get(i);
+                    team.name = "TEAM " + (i + 1);
+                    team.logo = "";
+                    team.kills = 0;
+                    team.eliminated = false;
+                }
 
-        Path left = new Path();
-        left.moveTo(0,0);
-        left.lineTo(390,0);
-        left.lineTo(220,height);
-        left.lineTo(0,height);
-        left.close();
-        canvas.drawPath(left,paint);
+                saveTeams();
+                renderTeams();
 
-        paint.setColor(secondary);
-        paint.setStrokeWidth(10);
-        canvas.drawLine(0,height-22,width,height-22,paint);
-
-        paint.setColor(Color.rgb(30,30,42));
-        canvas.drawCircle(1050,160,190,paint);
-
-        paint.setColor(accent);
-        canvas.drawCircle(1050,160,155,paint);
-
-        paint.setColor(Color.BLACK);
-        paint.setAlpha(150);
-        canvas.drawCircle(1050,160,125,paint);
-
-        paint.setAlpha(255);
-        paint.setColor(secondary);
-        paint.setTextAlign(Paint.Align.CENTER);
-        paint.setTypeface(Typeface.create(
-            "sans-serif-black",Typeface.BOLD
-        ));
-        paint.setTextSize(95);
-        canvas.drawText("LIVE",1050,190,paint);
-
-        paint.setTextAlign(Paint.Align.LEFT);
-        paint.setColor(Color.WHITE);
-        paint.setTextSize(76);
-        drawFittedText(canvas,paint,title,90,360,1080);
-
-        paint.setColor(secondary);
-        paint.setTextSize(48);
-        canvas.drawText(subtitle,90,455,paint);
-
-        paint.setColor(Color.LTGRAY);
-        paint.setTextSize(38);
-        canvas.drawText(game,90,535,paint);
-
-        paint.setColor(Color.WHITE);
-        paint.setTextSize(30);
-        canvas.drawText(
-            "PRIME ARENA BROADCAST",
-            90,650,paint
-        );
-
-        return bitmap;
+                toast("Tournament reset completed");
+            })
+            .show();
     }
 
-    private void drawFittedText(
-        Canvas canvas,Paint paint,String text,
-        float x,float y,float maxWidth
-    ) {
-        if (text == null) text = "";
-
-        float size = paint.getTextSize();
-
-        while (paint.measureText(text) > maxWidth && size > 25) {
-            size -= 3;
-            paint.setTextSize(size);
-        }
     // ORGANIZATION CASTER DESK
 
     private void organizationCasterDesk() {
@@ -1803,8 +1162,3 @@ public class MainActivity extends Activity {
             });
         });
     }
-
-
-        canvas.drawText(text,x,y,paint);
-    }
-}
