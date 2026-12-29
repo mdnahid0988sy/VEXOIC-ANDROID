@@ -11,32 +11,34 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 .hud{position:absolute;pointer-events:none;text-shadow:0 1px 4px #000}
 
 #minimap{left:0;top:0;width:18.5vw;height:27vh;min-width:145px;max-width:300px;background:rgba(0,0,0,.2);border:2px solid rgba(255,255,255,.6);border-left:0;border-top:0}
-#miniImage{width:100%;height:calc(100% - 29px);object-fit:cover}
+#miniImage{width:100%;height:calc(100% - 29px);object-fit:contain;background:rgba(4,10,16,.88)}
 #miniPlaceholder{height:calc(100% - 29px);display:grid;place-items:center;background:rgba(20,35,40,.65);font-weight:900}
+#mapCredit{position:absolute;left:4px;bottom:32px;padding:2px 4px;background:rgba(0,0,0,.72);font-size:8px;color:#fff;z-index:2;pointer-events:auto}
+#mapCredit a{color:#ffe05a;text-decoration:none}
 #zonebar{height:29px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;background:#f3c52c;color:#111;font-weight:1000;font-size:clamp(10px,1vw,15px);text-shadow:none}
 #zoneTimer{color:#b20e19}
 
 #topStats{right:1%;top:1%;display:flex;gap:4px}
 .stat{background:rgba(190,20,28,.94);padding:6px 10px;min-width:55px;text-align:center;font-size:clamp(11px,1.2vw,17px);font-weight:1000;border:1px solid #fff}
 
-/* TEAM LIST */
+/* TEAM LIST - LARGE */
 #scoreboard{
  right:1%;
- top:13%;
- width:21%;
- max-width:330px;
- min-width:185px;
+ top:10%;
+ width:28%;
+ max-width:450px;
+ min-width:230px;
  transform:scale(var(--teamlist-scale,1));
- transform-origin:top left;
+ transform-origin:top right;
  overflow:visible;
 }
-#scoreHead{display:grid;grid-template-columns:25px minmax(0,1fr) 40px 45px;gap:3px;padding:5px;background:#0876b9;font-size:clamp(8px,.85vw,12px);font-weight:1000;text-align:center}
-.teamRow{display:grid;grid-template-columns:25px minmax(0,1fr) 40px 45px;gap:3px;align-items:center;min-height:clamp(23px,3.65vh,34px);padding:2px 5px;margin-top:2px;background:linear-gradient(90deg,rgba(255,210,22,.96) 0 25px,rgba(181,23,27,.94) 25px 100%);font-size:clamp(9px,.95vw,13px);font-weight:1000}
+#scoreHead{display:grid;grid-template-columns:32px minmax(0,1fr) 52px 58px;gap:4px;padding:7px;background:#0876b9;font-size:clamp(10px,1.05vw,15px);font-weight:1000;text-align:center}
+.teamRow{display:grid;grid-template-columns:32px minmax(0,1fr) 52px 58px;gap:4px;align-items:center;min-height:clamp(30px,4.4vh,42px);padding:3px 7px;margin-top:3px;background:linear-gradient(90deg,rgba(255,210,22,.96) 0 32px,rgba(181,23,27,.94) 32px 100%);font-size:clamp(11px,1.15vw,16px);font-weight:1000}
 .teamRow.out{filter:grayscale(.8);opacity:.75}
-.teamRank{color:#111;text-align:center;font-size:clamp(11px,1.1vw,15px)}
+.teamRank{color:#111;text-align:center;font-size:clamp(13px,1.3vw,18px)}
 .teamIdentity{display:flex;align-items:center;gap:4px;min-width:0}
-.teamLogo{width:21px;height:21px;object-fit:contain;background:#fff;border-radius:2px;flex-shrink:0}
-.teamLogoFallback{width:21px;height:21px;display:grid;place-items:center;background:#222;color:#ffe45a;flex-shrink:0}
+.teamLogo{width:27px;height:27px;object-fit:contain;background:#fff;border-radius:2px;flex-shrink:0}
+.teamLogoFallback{width:27px;height:27px;display:grid;place-items:center;background:#222;color:#ffe45a;flex-shrink:0}
 .teamName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .teamKills,.teamTotal{text-align:center;font-variant-numeric:tabular-nums}
 
@@ -94,9 +96,9 @@ body.editing .hud{outline:1px dashed #ffe05a;pointer-events:auto;cursor:move}
 
 @media(max-width:650px){
  #minimap{width:23vw;height:23vh;min-width:118px}
- #scoreboard{width:27vw;min-width:150px;right:.5%;top:15%}
- #scoreHead,.teamRow{grid-template-columns:20px minmax(0,1fr) 27px 32px;gap:2px;padding-left:3px;padding-right:3px}
- .teamLogo,.teamLogoFallback{width:17px;height:17px}
+ #scoreboard{width:35vw;min-width:185px;max-width:unset;right:.5%;top:12%}
+ #scoreHead,.teamRow{grid-template-columns:25px minmax(0,1fr) 38px 42px;gap:3px;padding-left:4px;padding-right:4px}
+ .teamLogo,.teamLogoFallback{width:22px;height:22px}
  #roster{width:29vw;min-width:145px}
  .rosterRow{grid-template-columns:20px minmax(0,1fr) 30px;gap:3px}
  #activeHud{width:43vw;grid-template-columns:30% minmax(0,1fr);gap:3px}
@@ -113,6 +115,7 @@ body.editing .hud{outline:1px dashed #ffe05a;pointer-events:auto;cursor:move}
  <div id="minimap" class="hud">
   <img id="miniImage" alt="Mini map" hidden>
   <div id="miniPlaceholder">MINI MAP</div>
+  <div id="mapCredit"><a href="https://gamecoach.gg" target="_blank" rel="noopener">MAP ART: GAMECOACH.GG</a></div>
   <div id="zonebar"><span id="zoneText">ZONE 1</span><span id="zoneTimer">00:00</span></div>
  </div>
 
@@ -300,6 +303,16 @@ function renderRoster(d,teams){
  $("rosterTeam").textContent=d.teamName||d.team||"TEAM PLAYERS";
 }
 
+/* MAP IMAGE SOURCES */
+const MAP_IMAGES={
+ "bermuda":"https://gamecoach.gg/games/free-fire/bermuda/images/bermuda.webp",
+ "purgatory":"https://gamecoach.gg/games/free-fire/purgatory/images/purgatory.webp",
+ "kalahari":"https://gamecoach.gg/games/free-fire/kalahari/images/kalahari.webp",
+ "nexterra":"https://gamecoach.gg/games/free-fire/nexterra/images/nexterra.webp",
+ "nex terra":"https://gamecoach.gg/games/free-fire/nexterra/images/nexterra.webp",
+ "solara":"https://gamecoach.gg/games/free-fire/solara/images/solara.webp"
+};
+
 function renderMatch(d,teams){
  d=d||{};
 
@@ -312,15 +325,22 @@ function renderMatch(d,teams){
  $("gameSubtitle").textContent=String(d.subtitle||"LIVE MATCH").toUpperCase();
  $("activeMap").textContent=String(d.map||"BERMUDA").toUpperCase();
 
- const mini=safeUrl(d.minimapImage||d.mapImage);
+ const mapKey=String(d.map||"Bermuda").trim().toLowerCase();
+ const mini=safeUrl(d.minimapImage||d.mapImage)||MAP_IMAGES[mapKey]||"";
 
  if(mini){
   $("miniImage").src=mini;
   $("miniImage").hidden=false;
   $("miniPlaceholder").style.display="none";
+  $("miniImage").onerror=()=>{
+   $("miniImage").hidden=true;
+   $("miniPlaceholder").style.display="grid";
+   $("miniPlaceholder").textContent=String(d.map||"MAP")+" MAP IMAGE UNAVAILABLE";
+  };
  }else{
   $("miniImage").hidden=true;
   $("miniPlaceholder").style.display="grid";
+  $("miniPlaceholder").textContent=String(d.map||"SELECT MAP").toUpperCase()+" MAP";
  }
 
  const squad=Array.isArray(d.squad)?d.squad:[];
@@ -460,7 +480,6 @@ widgets.forEach(el=>{
   el.style.right="auto";
   el.style.bottom="auto";
 
-  /* Keep Team List scaling while moving */
   if(el.id!=="scoreboard")el.style.transform="none";
  });
 
