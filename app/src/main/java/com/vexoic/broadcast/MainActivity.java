@@ -1,4 +1,3 @@
-
 package com.vexoic.broadcast;
 
 import android.app.*;
@@ -6,7 +5,6 @@ import android.os.*;
 import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
-import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -29,8 +27,6 @@ public class MainActivity extends Activity {
 
     private static final String OVERLAY_BASE =
         "https://mdnahid0988sy.github.io/VEXOIC-ANDROID/overlay.html?uid=";
-
-    private static final int SCREEN_CAPTURE_REQUEST = 7001;
 
     private final int BG = Color.rgb(7,7,11);
     private final int CARD = Color.rgb(25,25,34);
@@ -483,73 +479,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // SCREEN CAPTURE
-
-    private void requestScreenCapture() {
-        if (!isAdmin()) {
-            toast("শুধু Admin Screen Capture চালু করতে পারবে");
-            return;
-        }
-
-        try {
-            MediaProjectionManager manager =
-                (MediaProjectionManager)
-                getSystemService(MEDIA_PROJECTION_SERVICE);
-
-            if (manager == null) {
-                toast("Screen Capture unavailable");
-                return;
-            }
-
-            startActivityForResult(
-                manager.createScreenCaptureIntent(),
-                SCREEN_CAPTURE_REQUEST
-            );
-        } catch (Exception e) {
-            toast("Permission screen চালু হয়নি");
-        }
-    }
-
-    @Override
-    protected void onActivityResult(
-        int requestCode,int resultCode,Intent data) {
-
-        super.onActivityResult(requestCode,resultCode,data);
-
-        if (requestCode == SCREEN_CAPTURE_REQUEST) {
-            if (resultCode != RESULT_OK || data == null) {
-                toast("Screen Capture permission দেওয়া হয়নি");
-                return;
-            }
-
-            Intent serviceIntent =
-                new Intent(this,BroadcastService.class);
-
-            serviceIntent.putExtra(
-                BroadcastService.EXTRA_RESULT_CODE,resultCode);
-
-            serviceIntent.putExtra(
-                BroadcastService.EXTRA_RESULT_DATA,data);
-
-            try {
-                if (Build.VERSION.SDK_INT >= 26)
-                    startForegroundService(serviceIntent);
-                else
-                    startService(serviceIntent);
-
-                toast("Screen Capture Test Started");
-            } catch (Exception e) {
-                toast("Capture Service চালু হয়নি: "+e.getMessage());
-            }
-        }
-    }
-
-    private void stopScreenCapture() {
-        if (!isAdmin()) return;
-        stopService(new Intent(this,BroadcastService.class));
-        toast("Screen Capture Stopped");
-    }
-
     // FLOATING PANEL
 
     private void startFloatingPanel() {
@@ -616,12 +545,6 @@ public class MainActivity extends Activity {
 
         Button game = button("OPEN FREE FIRE",GOLD,page);
         game.setOnClickListener(v -> openGame());
-
-        Button capture = button("START SCREEN CAPTURE TEST",RED,page);
-        capture.setOnClickListener(v -> requestScreenCapture());
-
-        Button stop = button("STOP SCREEN CAPTURE",CARD,page);
-        stop.setOnClickListener(v -> stopScreenCapture());
 
         Button floating = button("START FLOATING CONTROL PANEL",GOLD,page);
         floating.setOnClickListener(v -> startFloatingPanel());
@@ -729,9 +652,7 @@ public class MainActivity extends Activity {
 
         Button clear = button("END TOURNAMENT / CLEAR ALL",CARD,page);
         clear.setOnClickListener(v -> confirmReset(true));
-    }
-
-    // LOAD TEAMS
+    }    // LOAD TEAMS
 
     private void loadTeams() {
         myTeams().addListenerForSingleValueEvent(
@@ -1360,3 +1281,4 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> organizationCasterDesk());
     }
 }
+    
