@@ -1,107 +1,253 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>VEXOIC LIVE SPECTATOR</title>
+
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:white;font-family:Arial,sans-serif}
+html,body{
+ margin:0;width:100%;height:100%;overflow:hidden;
+ background:transparent;color:white;font-family:Arial,sans-serif
+}
 #canvas{position:relative;width:100vw;height:100vh;overflow:hidden;pointer-events:none}
 .hud{position:absolute;pointer-events:none;text-shadow:0 1px 4px #000}
 
-#minimap{left:0;top:0;width:18.5vw;height:27vh;min-width:145px;max-width:300px;background:rgba(0,0,0,.2);border:2px solid rgba(255,255,255,.6);border-left:0;border-top:0}
-#miniImage{width:100%;height:calc(100% - 29px);object-fit:contain;background:rgba(4,10,16,.88)}
-#miniPlaceholder{height:calc(100% - 29px);display:grid;place-items:center;background:rgba(20,35,40,.65);font-weight:900}
-#mapCredit{position:absolute;left:4px;bottom:32px;padding:2px 4px;background:rgba(0,0,0,.72);font-size:8px;color:#fff;z-index:2;pointer-events:auto}
+#minimap{
+ left:0;top:0;width:18.5vw;height:27vh;
+ min-width:145px;max-width:300px;
+ background:rgba(0,0,0,.2);
+ border:2px solid rgba(255,255,255,.6);
+ border-left:0;border-top:0
+}
+#miniImage{
+ width:100%;height:calc(100% - 29px);
+ object-fit:contain;background:rgba(4,10,16,.88)
+}
+#miniPlaceholder{
+ height:calc(100% - 29px);
+ display:grid;place-items:center;
+ background:rgba(20,35,40,.65);font-weight:900
+}
+#mapCredit{
+ position:absolute;left:4px;bottom:32px;
+ padding:2px 4px;background:rgba(0,0,0,.72);
+ font-size:8px;color:#fff;z-index:2;pointer-events:auto
+}
 #mapCredit a{color:#ffe05a;text-decoration:none}
-#zonebar{height:29px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;background:#f3c52c;color:#111;font-weight:1000;font-size:clamp(10px,1vw,15px);text-shadow:none}
+#zonebar{
+ height:29px;display:flex;align-items:center;
+ justify-content:space-between;padding:0 8px;
+ background:#f3c52c;color:#111;font-weight:1000;
+ font-size:clamp(10px,1vw,15px);text-shadow:none
+}
 #zoneTimer{color:#b20e19}
 
 #topStats{right:1%;top:1%;display:flex;gap:4px}
-.stat{background:rgba(190,20,28,.94);padding:6px 10px;min-width:55px;text-align:center;font-size:clamp(11px,1.2vw,17px);font-weight:1000;border:1px solid #fff}
+.stat{
+ background:rgba(190,20,28,.94);padding:6px 10px;
+ min-width:55px;text-align:center;
+ font-size:clamp(11px,1.2vw,17px);
+ font-weight:1000;border:1px solid #fff
+}
 
-/* TEAM LIST - LARGE */
+/* BIG TEAM LIST */
 #scoreboard{
  right:1%;
- top:10%;
- width:28%;
- max-width:450px;
- min-width:230px;
+ top:8%;
+ width:38%;
+ max-width:620px;
+ min-width:300px;
  transform:scale(var(--teamlist-scale,1));
  transform-origin:top right;
  overflow:visible;
 }
-#scoreHead{display:grid;grid-template-columns:32px minmax(0,1fr) 52px 58px;gap:4px;padding:7px;background:#0876b9;font-size:clamp(10px,1.05vw,15px);font-weight:1000;text-align:center}
-.teamRow{display:grid;grid-template-columns:32px minmax(0,1fr) 52px 58px;gap:4px;align-items:center;min-height:clamp(30px,4.4vh,42px);padding:3px 7px;margin-top:3px;background:linear-gradient(90deg,rgba(255,210,22,.96) 0 32px,rgba(181,23,27,.94) 32px 100%);font-size:clamp(11px,1.15vw,16px);font-weight:1000}
+#scoreHead{
+ display:grid;
+ grid-template-columns:42px minmax(0,1fr) 68px 75px;
+ gap:5px;padding:10px;background:#0876b9;
+ font-size:clamp(14px,1.4vw,20px);
+ font-weight:1000;text-align:center
+}
+.teamRow{
+ display:grid;
+ grid-template-columns:42px minmax(0,1fr) 68px 75px;
+ gap:5px;align-items:center;
+ min-height:clamp(42px,5.6vh,58px);
+ padding:6px 10px;margin-top:4px;
+ background:linear-gradient(
+  90deg,
+  rgba(255,210,22,.96) 0 42px,
+  rgba(181,23,27,.94) 42px 100%
+ );
+ font-size:clamp(14px,1.4vw,20px);
+ font-weight:1000
+}
 .teamRow.out{filter:grayscale(.8);opacity:.75}
-.teamRank{color:#111;text-align:center;font-size:clamp(13px,1.3vw,18px)}
-.teamIdentity{display:flex;align-items:center;gap:4px;min-width:0}
-.teamLogo{width:27px;height:27px;object-fit:contain;background:#fff;border-radius:2px;flex-shrink:0}
-.teamLogoFallback{width:27px;height:27px;display:grid;place-items:center;background:#222;color:#ffe45a;flex-shrink:0}
+.teamRank{
+ color:#111;text-align:center;
+ font-size:clamp(16px,1.6vw,22px)
+}
+.teamIdentity{
+ display:flex;align-items:center;gap:5px;min-width:0
+}
+.teamLogo{
+ width:34px;height:34px;object-fit:contain;
+ background:#fff;border-radius:2px;flex-shrink:0
+}
+.teamLogoFallback{
+ width:34px;height:34px;display:grid;
+ place-items:center;background:#222;
+ color:#ffe45a;flex-shrink:0
+}
 .teamName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .teamKills,.teamTotal{text-align:center;font-variant-numeric:tabular-nums}
 
 /* RESIZE HANDLE */
 #teamListResize{
- display:none;
- position:absolute;
- right:-11px;
- bottom:-11px;
- width:24px;
- height:24px;
- border:2px solid white;
- border-radius:5px;
- background:#e33b32;
- z-index:100;
- cursor:nwse-resize;
- touch-action:none;
- box-shadow:0 0 0 2px #111;
+ display:none;position:absolute;right:-11px;bottom:-11px;
+ width:24px;height:24px;border:2px solid white;
+ border-radius:5px;background:#e33b32;
+ z-index:100;cursor:nwse-resize;
+ touch-action:none;box-shadow:0 0 0 2px #111
 }
 body.editing #scoreboard #teamListResize{display:block}
 
-#roster{left:0;bottom:1.5%;width:24%;max-width:355px;min-width:205px}
-.rosterHead{display:flex;justify-content:space-between;padding:4px 8px;background:linear-gradient(90deg,#e84b22,#ff9b36);font-weight:1000;font-size:clamp(10px,1vw,14px)}
-.rosterRow{display:grid;grid-template-columns:25px minmax(0,1fr) 43px;gap:5px;align-items:center;min-height:clamp(22px,3.9vh,35px);padding:2px 5px;margin-top:2px;background:rgba(12,17,25,.86);border-left:3px solid #28a9e8;font-size:clamp(9px,.95vw,13px);font-weight:900}
+#roster{
+ left:0;bottom:1.5%;width:24%;
+ max-width:355px;min-width:205px
+}
+.rosterHead{
+ display:flex;justify-content:space-between;
+ padding:4px 8px;background:linear-gradient(90deg,#e84b22,#ff9b36);
+ font-weight:1000;font-size:clamp(10px,1vw,14px)
+}
+.rosterRow{
+ display:grid;grid-template-columns:25px minmax(0,1fr) 43px;
+ gap:5px;align-items:center;
+ min-height:clamp(22px,3.9vh,35px);
+ padding:2px 5px;margin-top:2px;
+ background:rgba(12,17,25,.86);
+ border-left:3px solid #28a9e8;
+ font-size:clamp(9px,.95vw,13px);font-weight:900
+}
 .rosterNo{background:#168bd0;text-align:center;padding:4px}
 .rosterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rosterElim{text-align:center;color:#ffe35b}
 
-#activeHud{left:50%;bottom:2%;transform:translateX(-50%);width:clamp(300px,37vw,590px);display:grid;grid-template-columns:clamp(105px,14vw,205px) minmax(0,1fr);gap:4px;align-items:end}
-#facecamBox{height:clamp(100px,23vh,205px);border:3px solid #ffd52a;background:rgba(0,0,0,.5);overflow:hidden}
+#activeHud{
+ left:50%;bottom:2%;transform:translateX(-50%);
+ width:clamp(300px,37vw,590px);
+ display:grid;grid-template-columns:clamp(105px,14vw,205px) minmax(0,1fr);
+ gap:4px;align-items:end
+}
+#facecamBox{
+ height:clamp(100px,23vh,205px);
+ border:3px solid #ffd52a;
+ background:rgba(0,0,0,.5);overflow:hidden
+}
 #facecamImage{width:100%;height:100%;object-fit:cover}
-#facecamFallback{height:100%;display:grid;place-items:center;background:#182331;color:#ffe05a;font-weight:1000}
+#facecamFallback{
+ height:100%;display:grid;place-items:center;
+ background:#182331;color:#ffe05a;font-weight:1000
+}
 #playerInfo{min-width:0}
-#roleBar{display:inline-block;padding:4px 12px;background:#168ac5;font-size:clamp(9px,.95vw,13px);font-weight:1000}
-#playerNameBar{display:flex;justify-content:space-between;gap:6px;background:linear-gradient(90deg,#e34a26,#ffb33a);padding:5px 8px;font-size:clamp(11px,1.25vw,18px);font-weight:1000}
+#roleBar{
+ display:inline-block;padding:4px 12px;
+ background:#168ac5;font-size:clamp(9px,.95vw,13px);
+ font-weight:1000
+}
+#playerNameBar{
+ display:flex;justify-content:space-between;gap:6px;
+ background:linear-gradient(90deg,#e34a26,#ffb33a);
+ padding:5px 8px;font-size:clamp(11px,1.25vw,18px);
+ font-weight:1000
+}
 #activeElim{white-space:nowrap}
 #hpTrack{height:20px;background:#e8e8e8;border:2px solid #333}
 #hpFill{height:100%;width:100%;background:#27c94b}
-#hpText{position:absolute;margin-top:-18px;margin-left:7px;color:#111;text-shadow:none;font-size:clamp(10px,1vw,14px);font-weight:1000}
-#activeDetails{display:flex;gap:10px;background:rgba(15,20,28,.88);padding:5px 8px;font-size:clamp(9px,.9vw,13px);font-weight:900}
-#gameLabel{right:0;bottom:2%;padding:8px 15px 8px 22px;background:linear-gradient(100deg,#087fca,#ffb51b);font-size:clamp(17px,2.3vw,32px);font-weight:1000;font-style:italic}
-#gameLabel small{display:block;font-size:.42em;text-align:right;letter-spacing:1px}
-#brandMark{left:1%;top:29%;padding:5px 9px;background:rgba(255,208,25,.92);color:#111;font-weight:1000;font-size:clamp(9px,.9vw,12px)}
+#hpText{
+ position:absolute;margin-top:-18px;margin-left:7px;
+ color:#111;text-shadow:none;
+ font-size:clamp(10px,1vw,14px);font-weight:1000
+}
+#activeDetails{
+ display:flex;gap:10px;background:rgba(15,20,28,.88);
+ padding:5px 8px;font-size:clamp(9px,.9vw,13px);
+ font-weight:900
+}
+#gameLabel{
+ right:0;bottom:2%;padding:8px 15px 8px 22px;
+ background:linear-gradient(100deg,#087fca,#ffb51b);
+ font-size:clamp(17px,2.3vw,32px);
+ font-weight:1000;font-style:italic
+}
+#gameLabel small{
+ display:block;font-size:.42em;text-align:right;letter-spacing:1px
+}
+#brandMark{
+ left:1%;top:29%;padding:5px 9px;
+ background:rgba(255,208,25,.92);color:#111;
+ font-weight:1000;font-size:clamp(9px,.9vw,12px)
+}
 
-#casterDesk,#pointTableScreen{display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;background:#08090d;color:white;text-align:center}
-#casterDesk{flex-direction:column;font-size:clamp(20px,4vw,48px);font-weight:1000}
+#casterDesk,#pointTableScreen{
+ display:none;position:fixed;inset:0;z-index:20;
+ align-items:center;justify-content:center;
+ background:#08090d;color:white;text-align:center
+}
+#casterDesk{
+ flex-direction:column;font-size:clamp(20px,4vw,48px);
+ font-weight:1000
+}
 #casterNames{display:flex;gap:8vw;margin-top:4vh}
-.casterName{padding:25px;background:#20232a;border:2px solid #e33b32}
-#pointTableScreen img{max-width:100%;max-height:100%;object-fit:contain}
+.casterName{
+ padding:25px;background:#20232a;border:2px solid #e33b32
+}
+#pointTableScreen img{
+ max-width:100%;max-height:100%;object-fit:contain
+}
 
-#editor{position:fixed;z-index:999;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:7px;background:#15151a;border:1px solid #aaa;border-radius:8px;pointer-events:auto}
-#editor button{border:0;border-radius:5px;padding:8px 10px;background:#1684bd;color:white;font-weight:900}
+#editor{
+ position:fixed;z-index:999;left:50%;bottom:8px;
+ transform:translateX(-50%);display:flex;gap:6px;
+ padding:7px;background:#15151a;
+ border:1px solid #aaa;border-radius:8px;
+ pointer-events:auto
+}
+#editor button{
+ border:0;border-radius:5px;padding:8px 10px;
+ background:#1684bd;color:white;font-weight:900
+}
 #editor button.save{background:#087b48}
-body.editing .hud{outline:1px dashed #ffe05a;pointer-events:auto;cursor:move}
+body.editing .hud{
+ outline:1px dashed #ffe05a;
+ pointer-events:auto;cursor:move
+}
 
 @media(max-width:650px){
  #minimap{width:23vw;height:23vh;min-width:118px}
- #scoreboard{width:35vw;min-width:185px;max-width:unset;right:.5%;top:12%}
- #scoreHead,.teamRow{grid-template-columns:25px minmax(0,1fr) 38px 42px;gap:3px;padding-left:4px;padding-right:4px}
- .teamLogo,.teamLogoFallback{width:22px;height:22px}
+
+ #scoreboard{
+  width:44vw;min-width:220px;max-width:unset;
+  right:.5%;top:12%
+ }
+ #scoreHead,.teamRow{
+  grid-template-columns:30px minmax(0,1fr) 42px 48px;
+  gap:3px;padding-left:5px;padding-right:5px
+ }
+ .teamLogo,.teamLogoFallback{width:25px;height:25px}
+ .teamRow{min-height:38px;font-size:12px}
+
  #roster{width:29vw;min-width:145px}
- .rosterRow{grid-template-columns:20px minmax(0,1fr) 30px;gap:3px}
- #activeHud{width:43vw;grid-template-columns:30% minmax(0,1fr);gap:3px}
+ .rosterRow{
+  grid-template-columns:20px minmax(0,1fr) 30px;gap:3px
+ }
+ #activeHud{
+  width:43vw;grid-template-columns:30% minmax(0,1fr);gap:3px
+ }
  #facecamBox{height:15vh}
  #hpTrack{height:15px}
  #hpText{margin-top:-14px}
@@ -110,13 +256,20 @@ body.editing .hud{outline:1px dashed #ffe05a;pointer-events:auto;cursor:move}
 }
 </style>
 </head>
+
 <body>
 <div id="canvas">
+
  <div id="minimap" class="hud">
   <img id="miniImage" alt="Mini map" hidden>
   <div id="miniPlaceholder">MINI MAP</div>
-  <div id="mapCredit"><a href="https://gamecoach.gg" target="_blank" rel="noopener">MAP ART: GAMECOACH.GG</a></div>
-  <div id="zonebar"><span id="zoneText">ZONE 1</span><span id="zoneTimer">00:00</span></div>
+  <div id="mapCredit">
+   <a href="https://gamecoach.gg" target="_blank" rel="noopener">MAP ART: GAMECOACH.GG</a>
+  </div>
+  <div id="zonebar">
+   <span id="zoneText">ZONE 1</span>
+   <span id="zoneTimer">00:00</span>
+  </div>
  </div>
 
  <div id="brandMark" class="hud">POWERED BY VEXOIC</div>
@@ -128,13 +281,17 @@ body.editing .hud{outline:1px dashed #ffe05a;pointer-events:auto;cursor:move}
  </div>
 
  <div id="scoreboard" class="hud">
-  <div id="scoreHead"><span>#</span><span>TEAM NAME</span><span>ELIMS</span><span>TOTAL</span></div>
+  <div id="scoreHead">
+   <span>#</span><span>TEAM NAME</span><span>ELIMS</span><span>TOTAL</span>
+  </div>
   <div id="teams"></div>
   <div id="teamListResize" title="Drag to resize Team List"></div>
  </div>
 
  <div id="roster" class="hud">
-  <div class="rosterHead"><span id="rosterTeam">TEAM PLAYERS</span><span>ELIM</span></div>
+  <div class="rosterHead">
+   <span id="rosterTeam">TEAM PLAYERS</span><span>ELIM</span>
+  </div>
   <div id="rosterRows"></div>
  </div>
 
@@ -145,22 +302,37 @@ body.editing .hud{outline:1px dashed #ffe05a;pointer-events:auto;cursor:move}
   </div>
   <div id="playerInfo">
    <div id="roleBar">RUSHER</div>
-   <div id="playerNameBar"><span id="activeName">ACTIVE PLAYER</span><span id="activeElim">ELIM 0</span></div>
+   <div id="playerNameBar">
+    <span id="activeName">ACTIVE PLAYER</span>
+    <span id="activeElim">ELIM 0</span>
+   </div>
    <div id="hpTrack"><div id="hpFill"></div></div>
    <div id="hpText">200/200</div>
-   <div id="activeDetails"><span id="weaponInfo">● 0</span><span id="activeTeam">TEAM</span><span id="activeMap">BERMUDA</span></div>
+   <div id="activeDetails">
+    <span id="weaponInfo">● 0</span>
+    <span id="activeTeam">TEAM</span>
+    <span id="activeMap">BERMUDA</span>
+   </div>
   </div>
  </div>
 
- <div id="gameLabel" class="hud"><span id="gameNumber">GAME 1</span><small id="gameSubtitle">LIVE MATCH</small></div>
+ <div id="gameLabel" class="hud">
+  <span id="gameNumber">GAME 1</span>
+  <small id="gameSubtitle">LIVE MATCH</small>
+ </div>
 </div>
 
 <div id="casterDesk">
  <div>VEXOIC • CASTER DESK</div>
- <div id="casterNames"><div class="casterName" id="caster1">CASTER 1</div><div class="casterName" id="caster2">CASTER 2</div></div>
+ <div id="casterNames">
+  <div class="casterName" id="caster1">CASTER 1</div>
+  <div class="casterName" id="caster2">CASTER 2</div>
+ </div>
 </div>
 
-<div id="pointTableScreen"><img id="pointTableImage" alt="Point table"></div>
+<div id="pointTableScreen">
+ <img id="pointTableImage" alt="Point table">
+</div>
 
 <div id="editor">
  <button onclick="toggleEdit()">EDIT</button>
@@ -187,7 +359,8 @@ function safeUrl(v){
 function playerOf(team,i){
  const n=i+1;
  let p=Array.isArray(team.players)?team.players[i]:
-  (team.players&&typeof team.players==="object"?(team.players["player"+n]??team.players[n]):null);
+  (team.players&&typeof team.players==="object"?
+   (team.players["player"+n]??team.players[n]):null);
 
  if(p==null)p=team["player"+n]??{};
  if(typeof p==="string")p={name:p};
