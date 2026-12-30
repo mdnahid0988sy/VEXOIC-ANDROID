@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -24,25 +25,24 @@ html,body{
 #topBar{
  position:absolute;top:2.5%;left:2%;right:2%;
  height:10%;display:flex;align-items:center;
- justify-content:space-between;
+ justify-content:space-between
 }
 #org{
  display:flex;align-items:center;gap:12px;
- min-width:250px;
+ min-width:250px
 }
 #orgLogo{
  width:65px;height:65px;object-fit:contain;
- background:rgba(0,0,0,.45);border:2px solid var(--gold);
+ background:rgba(0,0,0,.45);
+ border:2px solid var(--gold);
  border-radius:12px;padding:3px
 }
 #orgName{
  font-size:clamp(18px,2vw,32px);
  font-weight:900;text-transform:uppercase;
- text-shadow:2px 2px 4px #000;
+ text-shadow:2px 2px 4px #000
 }
-#matchInfo{
- display:flex;gap:10px;align-items:center
-}
+#matchInfo{display:flex;gap:10px;align-items:center}
 .infoBox{
  background:linear-gradient(120deg,#064c83,#078fd0);
  border:2px solid var(--gold);border-radius:8px;
@@ -55,12 +55,13 @@ html,body{
  margin-bottom:4px
 }
 .infoBox span{font-size:18px}
+
 #teamPanel{
  position:absolute;right:2%;top:17%;
  width:min(31vw,460px);
  background:var(--panel);
  border:2px solid #1389c8;
- box-shadow:0 4px 18px #000;
+ box-shadow:0 4px 18px #000
 }
 #teamHeader{
  display:grid;grid-template-columns:36px 1fr 65px;
@@ -69,15 +70,37 @@ html,body{
  font-weight:900;text-align:center
 }
 .teamRow{
- height:clamp(31px,5.1vh,48px);
+ min-height:clamp(31px,5.1vh,48px);
  display:grid;grid-template-columns:36px 1fr 65px;
  align-items:center;
  border-bottom:1px solid rgba(255,255,255,.13);
  background:rgba(150,20,25,.94);
  font-size:clamp(10px,.9vw,15px);
- font-weight:800;
+ font-weight:800
 }
 .teamRow:nth-child(even){background:rgba(38,35,48,.96)}
+
+/* ELIMINATED TEAM DESIGN */
+.teamRow.is-eliminated{
+ background:linear-gradient(90deg,#500000,#a00000)!important;
+ opacity:.9
+}
+.teamRow.is-eliminated .teamName{
+ color:#ffb3b3;
+ text-decoration:line-through
+}
+.eliminatedBadge{
+ background:#ff2020;
+ color:white;
+ font-size:9px;
+ font-weight:1000;
+ padding:3px 5px;
+ border-radius:4px;
+ margin-left:5px;
+ white-space:nowrap;
+ flex-shrink:0
+}
+
 .teamRank{
  height:100%;display:flex;align-items:center;
  justify-content:center;background:var(--gold);
@@ -96,14 +119,13 @@ html,body{
  white-space:nowrap;text-transform:uppercase
 }
 .teamKills{text-align:center;font-weight:900}
+
 #bottomBar{
  position:absolute;left:2%;right:2%;bottom:2%;
  display:flex;align-items:flex-end;
  justify-content:space-between
 }
-#casterMini{
- display:flex;gap:10px;align-items:flex-end
-}
+#casterMini{display:flex;gap:10px;align-items:flex-end}
 .casterCard{
  width:155px;min-height:70px;
  background:rgba(3,13,28,.94);
@@ -154,8 +176,9 @@ html,body{
 #editCasterBtn{
  position:absolute;left:50%;bottom:2%;
  transform:translateX(-50%);
- background:#087fc4;color:#fff;border:1px solid white;
- border-radius:5px;padding:7px 12px;font-weight:900;
+ background:#087fc4;color:#fff;
+ border:1px solid white;border-radius:5px;
+ padding:7px 12px;font-weight:900
 }
 #pointTable{
  display:none;position:absolute;inset:0;
@@ -172,7 +195,7 @@ html,body{
  border:3px solid #ffd000;border-radius:12px;
  text-align:center;z-index:20;
  box-shadow:0 0 35px #ff0000;
- animation:alertPop .65s ease-out;
+ animation:alertPop .65s ease-out
 }
 #eliminationAlert img{
  width:65px;height:65px;object-fit:contain;
@@ -196,6 +219,7 @@ html,body{
  #teamHeader{grid-template-columns:25px 1fr 42px;padding:6px 3px}
  .teamRow{grid-template-columns:25px 1fr 42px}
  .teamLogo{width:21px;height:21px}
+ .eliminatedBadge{font-size:7px;padding:2px 3px}
  #orgLogo{width:42px;height:42px}
  .infoBox{min-width:75px;padding:7px}
  .infoBox span{font-size:13px}
@@ -212,7 +236,6 @@ html,body{
    <img id="orgLogo" alt="Organization Logo">
    <div id="orgName">VEXOIC ESPORTS</div>
   </div>
-
   <div id="matchInfo">
    <div class="infoBox">
     <small>GAME</small>
@@ -284,34 +307,33 @@ html,body{
 </div>
 
 <script>
-const params = new URLSearchParams(location.search);
-const UID = params.get("uid") || "m3fZtpCcXibxOwCQK7sgXURSvFz2";
+const params=new URLSearchParams(location.search);
+const UID=params.get("uid")||"m3fZtpCcXibxOwCQK7sgXURSvFz2";
+const DB="https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app";
+const BASE=DB+"/publicBroadcast/"+encodeURIComponent(UID);
 
-const DB = "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app";
-const BASE = DB + "/publicBroadcast/" + encodeURIComponent(UID);
-
-const PATHS = {
- teams: BASE + "/teams.json",
- screenMode: BASE + "/screenMode.json",
- casterDesk: BASE + "/casterDesk.json",
- pointTableUrl: BASE + "/pointTableUrl.json",
- overlaySettings: BASE + "/overlaySettings.json"
+const PATHS={
+ teams:BASE+"/teams.json",
+ screenMode:BASE+"/screenMode.json",
+ casterDesk:BASE+"/casterDesk.json",
+ pointTableUrl:BASE+"/pointTableUrl.json",
+ overlaySettings:BASE+"/overlaySettings.json"
 };
 
-let previousEliminations = {};
-let currentCasters = {};
+let previousEliminations={};
+let currentCasters={};
 
 async function getData(url){
  try{
-  const r = await fetch(url,{cache:"no-store"});
-  if(!r.ok) return null;
+  const r=await fetch(url,{cache:"no-store"});
+  if(!r.ok)return null;
   return await r.json();
  }catch(e){return null}
 }
 
 function setImage(id,url){
  const el=document.getElementById(id);
- if(url && typeof url==="string"){
+ if(url&&typeof url==="string"){
   el.src=url;
   el.style.display="";
  }else{
@@ -321,35 +343,41 @@ function setImage(id,url){
 
 function renderSettings(data){
  if(!data)return;
-
- const orgName=data.organizationName || data.orgName;
- const orgLogo=data.organizationLogo || data.orgLogo;
- const game=data.game || data.gameNumber;
+ const orgName=data.organizationName||data.orgName;
+ const orgLogo=data.organizationLogo||data.orgLogo;
+ const game=data.game||data.gameNumber;
  const map=data.map;
-
- if(orgName) document.getElementById("orgName").textContent=orgName;
- if(orgLogo) setImage("orgLogo",orgLogo);
- if(game) document.getElementById("gameText").textContent=String(game).toUpperCase();
- if(map) document.getElementById("mapText").textContent=String(map).toUpperCase();
+ if(orgName)document.getElementById("orgName").textContent=orgName;
+ if(orgLogo)setImage("orgLogo",orgLogo);
+ if(game)document.getElementById("gameText").textContent=String(game).toUpperCase();
+ if(map)document.getElementById("mapText").textContent=String(map).toUpperCase();
 }
 
 function normalizeTeams(data){
  if(!data)return [];
  let list=Array.isArray(data)?data:Object.values(data);
- return list.filter(t=>t && typeof t==="object").slice(0,12);
+ return list.filter(t=>t&&typeof t==="object").slice(0,12);
 }
 
+/* TEAM LIST WITH ELIMINATED STATUS */
 function renderTeams(data){
  const teams=normalizeTeams(data);
  const container=document.getElementById("teamRows");
  container.innerHTML="";
 
  teams.forEach((team,index)=>{
-  const name=team.name || team.teamName || team.team || "TEAM "+(index+1);
-  const logo=team.logo || team.teamLogo || "";
-  const kills=team.kills ?? team.eliminations ?? team.elim ?? 0;
+  const name=team.name||team.teamName||team.team||"TEAM "+(index+1);
+  const logo=team.logo||team.teamLogo||"";
+  const kills=team.kills??team.eliminations??team.elim??0;
+
+  const eliminated=
+   team.eliminated===true||
+   String(team.eliminated).toLowerCase()==="true"||
+   team.eliminated===1;
+
   const row=document.createElement("div");
   row.className="teamRow";
+  if(eliminated)row.classList.add("is-eliminated");
 
   const rank=document.createElement("div");
   rank.className="teamRank";
@@ -371,6 +399,13 @@ function renderTeams(data){
   teamName.textContent=name;
   identity.appendChild(teamName);
 
+  if(eliminated){
+   const badge=document.createElement("span");
+   badge.className="eliminatedBadge";
+   badge.textContent="ELIMINATED";
+   identity.appendChild(badge);
+  }
+
   const kill=document.createElement("div");
   kill.className="teamKills";
   kill.textContent=kills;
@@ -378,39 +413,37 @@ function renderTeams(data){
   row.append(rank,identity,kill);
   container.appendChild(row);
 
-  const key=team.id || team.name || String(index);
-  if(team.eliminated===true && previousEliminations[key]!==true){
+  const key=team.id||team.name||String(index);
+
+  if(eliminated&&previousEliminations[key]!==true){
    showElimination(name,logo);
   }
-  previousEliminations[key]=team.eliminated===true;
+  previousEliminations[key]=eliminated;
  });
 }
 
 function showElimination(name,logo){
- const alert=document.getElementById("eliminationAlert");
+ const alertBox=document.getElementById("eliminationAlert");
  document.getElementById("eliminatedName").textContent=name;
  setImage("eliminatedLogo",logo);
- alert.style.display="block";
+ alertBox.style.display="block";
  clearTimeout(window.eliminationTimer);
  window.eliminationTimer=setTimeout(()=>{
-  alert.style.display="none";
+  alertBox.style.display="none";
  },4500);
 }
 
 function renderCasters(data){
  if(!data)return;
  currentCasters=data;
-
- document.getElementById("caster1Name").textContent=data.caster1Name || "CASTER 1";
- document.getElementById("caster2Name").textContent=data.caster2Name || "CASTER 2";
-
+ document.getElementById("caster1Name").textContent=data.caster1Name||"CASTER 1";
+ document.getElementById("caster2Name").textContent=data.caster2Name||"CASTER 2";
  setImage("caster1Photo",data.caster1Photo);
  setImage("caster2Photo",data.caster2Photo);
-
- document.getElementById("c1NameInput").value=data.caster1Name || "";
- document.getElementById("c2NameInput").value=data.caster2Name || "";
- document.getElementById("c1PhotoInput").value=data.caster1Photo || "";
- document.getElementById("c2PhotoInput").value=data.caster2Photo || "";
+ document.getElementById("c1NameInput").value=data.caster1Name||"";
+ document.getElementById("c2NameInput").value=data.caster2Name||"";
+ document.getElementById("c1PhotoInput").value=data.caster1Photo||"";
+ document.getElementById("c2PhotoInput").value=data.caster2Photo||"";
 }
 
 function openCasterEditor(){
@@ -430,14 +463,13 @@ async function saveCasters(){
   caster2Name:document.getElementById("c2NameInput").value.trim(),
   caster2Photo:document.getElementById("c2PhotoInput").value.trim()
  };
-
  try{
   const r=await fetch(BASE+"/casterDesk.json",{
    method:"PATCH",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify(data)
   });
-  if(!r.ok) throw new Error("Firebase write failed");
+  if(!r.ok)throw new Error("Firebase write failed");
   renderCasters(data);
   closeCasterEditor();
   alert("Caster information saved!");
@@ -460,7 +492,7 @@ function renderScreenMode(mode,url){
  bottom.style.display=isPoint?"none":"flex";
  edit.style.display=isPoint?"none":"block";
 
- if(url && isPoint){
+ if(url&&isPoint){
   document.getElementById("pointTableFrame").src=url;
  }
 }
@@ -473,7 +505,6 @@ async function refreshOverlay(){
   getData(PATHS.pointTableUrl),
   getData(PATHS.overlaySettings)
  ]);
-
  renderTeams(teams);
  renderCasters(casters);
  renderSettings(settings);
