@@ -4,226 +4,376 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VEXOIC LIVE OVERLAY</title>
+<title>VEXOIC PREMIUM LIVE OVERLAY</title>
 
 <style>
 *{box-sizing:border-box}
+
 html,body{
- margin:0;width:100%;height:100%;overflow:hidden;
- background:transparent;color:#fff;
- font-family:Arial,Helvetica,sans-serif
+ margin:0;width:100%;height:100%;
+ overflow:hidden;background:transparent;
+ color:#fff;font-family:Arial,Helvetica,sans-serif
 }
+
 :root{
- --gold:#f5c400;
- --blue:#087fc4;
- --panel:rgba(5,12,27,.94);
+ --gold:#e9bd55;
+ --gold2:#fff0b0;
+ --red:#ed303c;
+ --panel:rgba(7,12,25,.96);
 }
+
 #overlay{
  position:relative;width:100vw;height:100vh;
  overflow:hidden;background:transparent
 }
+
+/* TOP HEADER */
 #topBar{
  position:absolute;top:2.5%;left:2%;right:2%;
  height:10%;display:flex;align-items:center;
  justify-content:space-between
 }
+
 #org{
  display:flex;align-items:center;gap:12px;
- min-width:250px
+ min-width:0
 }
+
 #orgLogo{
  width:65px;height:65px;object-fit:contain;
- background:rgba(0,0,0,.45);
+ background:rgba(5,10,20,.9);
  border:2px solid var(--gold);
- border-radius:12px;padding:3px
+ border-radius:13px;padding:4px
 }
+
 #orgName{
  font-size:clamp(18px,2vw,32px);
- font-weight:900;text-transform:uppercase;
- text-shadow:2px 2px 4px #000
+ font-weight:1000;text-transform:uppercase;
+ letter-spacing:1.5px;
+ text-shadow:0 3px 8px #000
 }
-#matchInfo{display:flex;gap:10px;align-items:center}
-.infoBox{
- background:linear-gradient(120deg,#064c83,#078fd0);
- border:2px solid var(--gold);border-radius:8px;
- padding:10px 18px;text-align:center;
- min-width:110px;font-weight:900;
- box-shadow:0 3px 10px #000
-}
-.infoBox small{
- display:block;font-size:10px;color:#d8efff;
- margin-bottom:4px
-}
-.infoBox span{font-size:18px}
 
+#matchInfo{
+ display:flex;gap:10px;align-items:center
+}
+
+.infoBox{
+ background:linear-gradient(135deg,#101c32,#17446a);
+ border:1px solid var(--gold);
+ border-radius:9px;padding:10px 18px;
+ text-align:center;min-width:110px;
+ box-shadow:0 5px 18px #000;
+ position:relative
+}
+
+.infoBox small{
+ display:block;font-size:10px;
+ color:var(--gold2);margin-bottom:5px;
+ font-weight:900;letter-spacing:2px
+}
+
+.infoBox span{
+ font-size:18px;font-weight:1000
+}
+
+/* PREMIUM TEAM PANEL */
 #teamPanel{
  position:absolute;right:2%;top:17%;
- width:min(31vw,460px);
- background:var(--panel);
- border:2px solid #1389c8;
- box-shadow:0 4px 18px #000
+ width:min(34vw,490px);
+ background:linear-gradient(145deg,
+ rgba(9,17,33,.98),rgba(3,7,16,.98));
+ border:1px solid rgba(233,189,85,.8);
+ border-radius:12px;
+ overflow:hidden;
+ box-shadow:0 8px 30px rgba(0,0,0,.75);
 }
-#teamHeader{
- display:grid;grid-template-columns:36px 1fr 65px;
- background:#087fc4;padding:9px 8px;
- font-size:clamp(10px,.8vw,14px);
- font-weight:900;text-align:center
-}
-.teamRow{
- min-height:clamp(31px,5.1vh,48px);
- display:grid;grid-template-columns:36px 1fr 65px;
- align-items:center;
- border-bottom:1px solid rgba(255,255,255,.13);
- background:rgba(150,20,25,.94);
- font-size:clamp(10px,.9vw,15px);
- font-weight:800
-}
-.teamRow:nth-child(even){background:rgba(38,35,48,.96)}
 
-/* ELIMINATED TEAM DESIGN */
-.teamRow.is-eliminated{
- background:linear-gradient(90deg,#500000,#a00000)!important;
- opacity:.9
-}
-.teamRow.is-eliminated .teamName{
- color:#ffb3b3;
- text-decoration:line-through
-}
-.eliminatedBadge{
- background:#ff2020;
- color:white;
- font-size:9px;
+#teamHeader{
+ display:grid;
+ grid-template-columns:42px 1fr 65px;
+ align-items:center;
+ background:linear-gradient(90deg,#9a7028,#e9bd55,#8d6524);
+ color:#10131a;
+ padding:11px 8px;
+ font-size:clamp(10px,.85vw,14px);
  font-weight:1000;
- padding:3px 5px;
- border-radius:4px;
- margin-left:5px;
- white-space:nowrap;
- flex-shrink:0
+ text-align:center;
+ letter-spacing:1px;
+}
+
+#teamRows{
+ width:100%;
+}
+
+.teamRow{
+ min-height:clamp(36px,5.2vh,51px);
+ display:grid;
+ grid-template-columns:42px 1fr 65px;
+ align-items:center;
+ background:linear-gradient(90deg,
+ rgba(20,35,57,.98),rgba(9,17,31,.98));
+ border-bottom:1px solid rgba(255,255,255,.08);
+ font-size:clamp(10px,.9vw,15px);
+ font-weight:800;
+ position:relative;
+ transition:background .25s ease;
+}
+
+.teamRow:nth-child(even){
+ background:linear-gradient(90deg,
+ rgba(29,39,58,.98),rgba(13,20,34,.98))
 }
 
 .teamRank{
- height:100%;display:flex;align-items:center;
- justify-content:center;background:var(--gold);
- color:#111;font-weight:1000
+ height:100%;
+ display:flex;align-items:center;
+ justify-content:center;
+ color:#f6d987;font-weight:1000;
+ font-size:14px;
+ background:rgba(233,189,85,.10);
+ border-right:1px solid rgba(233,189,85,.2)
 }
-.teamIdentity{
- display:flex;align-items:center;gap:8px;
- min-width:0;padding:0 7px
-}
-.teamLogo{
- width:27px;height:27px;object-fit:contain;
- background:#111;border-radius:3px;flex-shrink:0
-}
-.teamName{
- overflow:hidden;text-overflow:ellipsis;
- white-space:nowrap;text-transform:uppercase
-}
-.teamKills{text-align:center;font-weight:900}
 
+.teamIdentity{
+ display:flex;align-items:center;
+ gap:9px;min-width:0;padding:0 9px;
+ overflow:hidden
+}
+
+.teamLogo{
+ width:30px;height:30px;
+ object-fit:contain;
+ background:#101725;
+ border:1px solid rgba(233,189,85,.45);
+ border-radius:7px;
+ padding:2px;flex-shrink:0
+}
+
+.teamName{
+ flex:1;min-width:0;
+ overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;text-transform:uppercase;
+ letter-spacing:.3px
+}
+
+.teamKills{
+ text-align:center;font-weight:1000;
+ color:var(--gold2);font-size:15px;
+ border-left:1px solid rgba(255,255,255,.08);
+ height:100%;display:flex;
+ justify-content:center;align-items:center
+}
+
+/* ELIMINATED ROW */
+.teamRow.is-eliminated{
+ background:linear-gradient(90deg,
+ #590d18,#a31625,#4a0b15)!important;
+ border-left:4px solid #ff3548;
+ opacity:1
+}
+
+.teamRow.is-eliminated .teamRank{
+ background:rgba(255,30,50,.18);
+ color:#fff
+}
+
+.teamRow.is-eliminated .teamName{
+ color:#ffd4d8;
+ text-decoration:line-through;
+ opacity:.9
+}
+
+.teamRow.is-eliminated .teamKills{
+ color:#fff
+}
+
+.eliminatedBadge{
+ display:inline-flex;
+ align-items:center;justify-content:center;
+ background:linear-gradient(135deg,#ff394b,#a50016);
+ border:1px solid #ff9ba4;
+ color:#fff;
+ font-size:clamp(7px,.65vw,10px);
+ font-weight:1000;
+ letter-spacing:.4px;
+ padding:4px 6px;
+ border-radius:4px;
+ margin-left:3px;
+ white-space:nowrap;
+ flex-shrink:0;
+ box-shadow:0 0 9px rgba(255,30,50,.5)
+}
+
+/* CASTER */
 #bottomBar{
  position:absolute;left:2%;right:2%;bottom:2%;
  display:flex;align-items:flex-end;
  justify-content:space-between
 }
-#casterMini{display:flex;gap:10px;align-items:flex-end}
+
+#casterMini{
+ display:flex;gap:10px;align-items:flex-end
+}
+
 .casterCard{
  width:155px;min-height:70px;
- background:rgba(3,13,28,.94);
+ background:linear-gradient(135deg,
+ rgba(12,24,43,.98),rgba(3,8,18,.98));
  border:1px solid var(--gold);
- border-radius:7px;padding:6px;
- display:flex;align-items:center;gap:8px
+ border-radius:9px;padding:7px;
+ display:flex;align-items:center;gap:8px;
+ box-shadow:0 4px 15px #000
 }
+
 .casterPhoto{
- width:48px;height:48px;object-fit:cover;
- border-radius:5px;background:#222
+ width:48px;height:48px;
+ object-fit:cover;border-radius:6px;
+ background:#222;border:1px solid var(--gold)
 }
+
 .casterText{min-width:0}
+
 .casterText small{
  display:block;color:var(--gold);
- font-size:9px;font-weight:900
+ font-size:9px;font-weight:1000;
+ letter-spacing:1px
 }
+
 .casterText strong{
  display:block;font-size:12px;
  overflow:hidden;text-overflow:ellipsis;
- white-space:nowrap
+ white-space:nowrap;margin-top:4px
 }
+
+/* CASTER EDITOR */
 #casterDesk{
  position:absolute;left:50%;bottom:2%;
  transform:translateX(-50%);
- width:min(340px,35vw);
- background:rgba(3,12,26,.96);
+ width:min(350px,40vw);
+ background:rgba(3,12,26,.98);
  border:2px solid var(--gold);
- border-radius:8px;padding:10px;
- display:none;z-index:5
+ border-radius:10px;padding:12px;
+ display:none;z-index:30;
+ box-shadow:0 5px 25px #000
 }
+
 #casterDesk h3{
- margin:0 0 8px;font-size:14px;color:var(--gold)
+ margin:0 0 10px;font-size:14px;
+ color:var(--gold)
 }
+
 .casterEditRow{
  display:grid;grid-template-columns:1fr 1fr;
  gap:7px;margin-bottom:7px
 }
+
 .casterEditRow input{
- width:100%;min-width:0;padding:7px;
+ width:100%;min-width:0;padding:8px;
  background:#101b2c;color:white;
- border:1px solid #52647d;border-radius:4px
+ border:1px solid #52647d;border-radius:5px
 }
+
 .deskButtons{display:flex;gap:7px}
+
 .deskButtons button{
- border:0;border-radius:4px;padding:7px 12px;
- color:#fff;font-weight:900;background:#087fc4
+ border:0;border-radius:5px;
+ padding:8px 14px;color:#fff;
+ font-weight:900;background:#087fc4
 }
+
 #editCasterBtn{
  position:absolute;left:50%;bottom:2%;
  transform:translateX(-50%);
- background:#087fc4;color:#fff;
- border:1px solid white;border-radius:5px;
- padding:7px 12px;font-weight:900
+ background:#142c48;color:var(--gold2);
+ border:1px solid var(--gold);
+ border-radius:6px;padding:8px 14px;
+ font-weight:1000;z-index:10
 }
+
+/* POINT TABLE */
 #pointTable{
  display:none;position:absolute;inset:0;
  background:#050b18
 }
+
 #pointTable iframe{
  width:100%;height:100%;border:0
 }
+
+/* ELIMINATION ANIMATION */
 #eliminationAlert{
- display:none;position:absolute;left:50%;top:35%;
+ display:none;position:absolute;
+ left:50%;top:35%;
  transform:translate(-50%,-50%);
  min-width:320px;padding:22px 35px;
- background:linear-gradient(120deg,#650000,#e02020,#650000);
- border:3px solid #ffd000;border-radius:12px;
- text-align:center;z-index:20;
- box-shadow:0 0 35px #ff0000;
+ background:linear-gradient(120deg,
+ #650000,#e02020,#650000);
+ border:3px solid #ffd000;
+ border-radius:12px;text-align:center;
+ z-index:50;box-shadow:0 0 35px #ff0000;
  animation:alertPop .65s ease-out
 }
+
 #eliminationAlert img{
- width:65px;height:65px;object-fit:contain;
- vertical-align:middle;margin-right:12px
+ width:65px;height:65px;
+ object-fit:contain;vertical-align:middle;
+ margin-right:12px
 }
+
 #eliminationAlert strong{
  font-size:clamp(20px,3vw,34px);
  text-transform:uppercase
 }
+
 #eliminationAlert small{
  display:block;margin-top:8px;
  color:#ffe9a0;font-weight:900
 }
+
 @keyframes alertPop{
  0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
  70%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
  100%{transform:translate(-50%,-50%) scale(1)}
 }
+
+/* MOBILE */
 @media(max-width:700px){
- #teamPanel{width:42vw;right:1%;top:17%}
- #teamHeader{grid-template-columns:25px 1fr 42px;padding:6px 3px}
- .teamRow{grid-template-columns:25px 1fr 42px}
- .teamLogo{width:21px;height:21px}
- .eliminatedBadge{font-size:7px;padding:2px 3px}
+ #teamPanel{
+  width:45vw;right:1%;top:17%
+ }
+
+ #teamHeader{
+  grid-template-columns:27px 1fr 42px;
+  padding:7px 3px;font-size:9px
+ }
+
+ .teamRow{
+  grid-template-columns:27px 1fr 42px;
+  min-height:clamp(33px,5vh,43px);
+  font-size:10px
+ }
+
+ .teamRank{font-size:11px}
+ .teamIdentity{gap:5px;padding:0 4px}
+ .teamLogo{width:22px;height:22px}
+ .teamKills{font-size:11px}
+ .eliminatedBadge{
+  font-size:7px;padding:3px 4px;
+  letter-spacing:0
+ }
+
  #orgLogo{width:42px;height:42px}
- .infoBox{min-width:75px;padding:7px}
- .infoBox span{font-size:13px}
- .casterCard{width:120px}
+ #orgName{font-size:15px}
+ .infoBox{min-width:70px;padding:7px}
+ .infoBox span{font-size:12px}
+ .infoBox small{font-size:8px}
+ .casterCard{width:120px;min-height:58px}
+ .casterPhoto{width:37px;height:37px}
+ .casterText strong{font-size:10px}
+ #casterDesk{width:90vw}
+ #eliminationAlert{
+  min-width:250px;padding:15px 20px
+ }
 }
 </style>
 </head>
@@ -236,6 +386,7 @@ html,body{
    <img id="orgLogo" alt="Organization Logo">
    <div id="orgName">VEXOIC ESPORTS</div>
   </div>
+
   <div id="matchInfo">
    <div class="infoBox">
     <small>GAME</small>
@@ -250,13 +401,16 @@ html,body{
 
  <div id="teamPanel">
   <div id="teamHeader">
-   <div>#</div><div>TEAM NAME</div><div>KILLS</div>
+   <div>#</div>
+   <div>TEAM NAME</div>
+   <div>KILLS</div>
   </div>
   <div id="teamRows"></div>
  </div>
 
  <div id="bottomBar">
   <div id="casterMini">
+
    <div class="casterCard">
     <img class="casterPhoto" id="caster1Photo" alt="">
     <div class="casterText">
@@ -264,6 +418,7 @@ html,body{
      <strong id="caster1Name">CASTER 1</strong>
     </div>
    </div>
+
    <div class="casterCard">
     <img class="casterPhoto" id="caster2Photo" alt="">
     <div class="casterText">
@@ -271,21 +426,27 @@ html,body{
      <strong id="caster2Name">CASTER 2</strong>
     </div>
    </div>
+
   </div>
  </div>
 
- <button id="editCasterBtn" onclick="openCasterEditor()">EDIT CASTER</button>
+ <button id="editCasterBtn" onclick="openCasterEditor()">
+  EDIT CASTER
+ </button>
 
  <div id="casterDesk">
   <h3>CASTER DESK EDIT</h3>
+
   <div class="casterEditRow">
    <input id="c1NameInput" placeholder="Caster 1 Name">
    <input id="c1PhotoInput" placeholder="Caster 1 Photo URL">
   </div>
+
   <div class="casterEditRow">
    <input id="c2NameInput" placeholder="Caster 2 Name">
    <input id="c2PhotoInput" placeholder="Caster 2 Photo URL">
   </div>
+
   <div class="deskButtons">
    <button onclick="saveCasters()">SAVE</button>
    <button onclick="closeCasterEditor()">CANCEL</button>
@@ -308,8 +469,12 @@ html,body{
 
 <script>
 const params=new URLSearchParams(location.search);
-const UID=params.get("uid")||"m3fZtpCcXibxOwCQK7sgXURSvFz2";
-const DB="https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app";
+const UID=params.get("uid")||
+ "m3fZtpCcXibxOwCQK7sgXURSvFz2";
+
+const DB=
+ "https://vexoic-d3960-default-rtdb.asia-southeast1.firebasedatabase.app";
+
 const BASE=DB+"/publicBroadcast/"+encodeURIComponent(UID);
 
 const PATHS={
@@ -328,11 +493,14 @@ async function getData(url){
   const r=await fetch(url,{cache:"no-store"});
   if(!r.ok)return null;
   return await r.json();
- }catch(e){return null}
+ }catch(e){
+  return null;
+ }
 }
 
 function setImage(id,url){
  const el=document.getElementById(id);
+
  if(url&&typeof url==="string"){
   el.src=url;
   el.style.display="";
@@ -343,41 +511,91 @@ function setImage(id,url){
 
 function renderSettings(data){
  if(!data)return;
+
  const orgName=data.organizationName||data.orgName;
  const orgLogo=data.organizationLogo||data.orgLogo;
  const game=data.game||data.gameNumber;
  const map=data.map;
- if(orgName)document.getElementById("orgName").textContent=orgName;
+
+ if(orgName)
+  document.getElementById("orgName").textContent=orgName;
+
  if(orgLogo)setImage("orgLogo",orgLogo);
- if(game)document.getElementById("gameText").textContent=String(game).toUpperCase();
- if(map)document.getElementById("mapText").textContent=String(map).toUpperCase();
+
+ if(game)
+  document.getElementById("gameText").textContent=
+   String(game).toUpperCase();
+
+ if(map)
+  document.getElementById("mapText").textContent=
+   String(map).toUpperCase();
 }
 
 function normalizeTeams(data){
  if(!data)return [];
+
  let list=Array.isArray(data)?data:Object.values(data);
- return list.filter(t=>t&&typeof t==="object").slice(0,12);
+
+ return list
+  .filter(t=>t&&typeof t==="object")
+  .slice(0,12);
 }
 
-/* TEAM LIST WITH ELIMINATED STATUS */
+/* ACCEPT DIFFERENT ELIMINATION VALUE FORMATS */
+function isTeamEliminated(team){
+ const values=[
+  team.eliminated,
+  team.isEliminated,
+  team.is_eliminated,
+  team.status,
+  team.state
+ ];
+
+ return values.some(value=>{
+  if(value===true||value===1)return true;
+
+  const v=String(value??"").trim().toLowerCase();
+
+  return [
+   "true",
+   "1",
+   "yes",
+   "eliminated",
+   "eliminate",
+   "out"
+  ].includes(v);
+ });
+}
+
 function renderTeams(data){
  const teams=normalizeTeams(data);
  const container=document.getElementById("teamRows");
+
  container.innerHTML="";
 
  teams.forEach((team,index)=>{
-  const name=team.name||team.teamName||team.team||"TEAM "+(index+1);
-  const logo=team.logo||team.teamLogo||"";
-  const kills=team.kills??team.eliminations??team.elim??0;
 
-  const eliminated=
-   team.eliminated===true||
-   String(team.eliminated).toLowerCase()==="true"||
-   team.eliminated===1;
+  const name=
+   team.name||
+   team.teamName||
+   team.team||
+   "TEAM "+(index+1);
+
+  const logo=team.logo||team.teamLogo||"";
+
+  const kills=
+   team.kills??
+   team.eliminations??
+   team.elim??0;
+
+  const eliminated=isTeamEliminated(team);
 
   const row=document.createElement("div");
   row.className="teamRow";
-  if(eliminated)row.classList.add("is-eliminated");
+
+  if(eliminated){
+   row.classList.add("is-eliminated");
+  }
 
   const rank=document.createElement("div");
   rank.className="teamRank";
@@ -399,6 +617,7 @@ function renderTeams(data){
   teamName.textContent=name;
   identity.appendChild(teamName);
 
+  /* BADGE IS ADDED DIRECTLY TO THE TEAM ROW */
   if(eliminated){
    const badge=document.createElement("span");
    badge.className="eliminatedBadge";
@@ -413,21 +632,32 @@ function renderTeams(data){
   row.append(rank,identity,kill);
   container.appendChild(row);
 
-  const key=team.id||team.name||String(index);
+  const key=String(
+   team.id||
+   team.teamId||
+   team.name||
+   team.teamName||
+   index
+  );
 
   if(eliminated&&previousEliminations[key]!==true){
    showElimination(name,logo);
   }
+
   previousEliminations[key]=eliminated;
  });
 }
 
 function showElimination(name,logo){
  const alertBox=document.getElementById("eliminationAlert");
+
  document.getElementById("eliminatedName").textContent=name;
  setImage("eliminatedLogo",logo);
+
  alertBox.style.display="block";
+
  clearTimeout(window.eliminationTimer);
+
  window.eliminationTimer=setTimeout(()=>{
   alertBox.style.display="none";
  },4500);
@@ -435,15 +665,29 @@ function showElimination(name,logo){
 
 function renderCasters(data){
  if(!data)return;
+
  currentCasters=data;
- document.getElementById("caster1Name").textContent=data.caster1Name||"CASTER 1";
- document.getElementById("caster2Name").textContent=data.caster2Name||"CASTER 2";
+
+ document.getElementById("caster1Name").textContent=
+  data.caster1Name||"CASTER 1";
+
+ document.getElementById("caster2Name").textContent=
+  data.caster2Name||"CASTER 2";
+
  setImage("caster1Photo",data.caster1Photo);
  setImage("caster2Photo",data.caster2Photo);
- document.getElementById("c1NameInput").value=data.caster1Name||"";
- document.getElementById("c2NameInput").value=data.caster2Name||"";
- document.getElementById("c1PhotoInput").value=data.caster1Photo||"";
- document.getElementById("c2PhotoInput").value=data.caster2Photo||"";
+
+ document.getElementById("c1NameInput").value=
+  data.caster1Name||"";
+
+ document.getElementById("c2NameInput").value=
+  data.caster2Name||"";
+
+ document.getElementById("c1PhotoInput").value=
+  data.caster1Photo||"";
+
+ document.getElementById("c2PhotoInput").value=
+  data.caster2Photo||"";
 }
 
 function openCasterEditor(){
@@ -463,16 +707,20 @@ async function saveCasters(){
   caster2Name:document.getElementById("c2NameInput").value.trim(),
   caster2Photo:document.getElementById("c2PhotoInput").value.trim()
  };
+
  try{
   const r=await fetch(BASE+"/casterDesk.json",{
    method:"PATCH",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify(data)
   });
+
   if(!r.ok)throw new Error("Firebase write failed");
+
   renderCasters(data);
   closeCasterEditor();
   alert("Caster information saved!");
+
  }catch(e){
   alert("Save failed. Firebase permission/rules check করতে হবে।");
  }
@@ -484,7 +732,9 @@ function renderScreenMode(mode,url){
  const top=document.getElementById("topBar");
  const bottom=document.getElementById("bottomBar");
  const edit=document.getElementById("editCasterBtn");
- const isPoint=String(mode||"").toLowerCase().includes("point");
+
+ const isPoint=String(mode||"")
+  .toLowerCase().includes("point");
 
  point.style.display=isPoint?"block":"none";
  team.style.display=isPoint?"none":"block";
@@ -493,18 +743,22 @@ function renderScreenMode(mode,url){
  edit.style.display=isPoint?"none":"block";
 
  if(url&&isPoint){
-  document.getElementById("pointTableFrame").src=url;
+  const frame=document.getElementById("pointTableFrame");
+
+  if(frame.src!==url)frame.src=url;
  }
 }
 
 async function refreshOverlay(){
- const [teams,mode,casters,pointUrl,settings]=await Promise.all([
-  getData(PATHS.teams),
-  getData(PATHS.screenMode),
-  getData(PATHS.casterDesk),
-  getData(PATHS.pointTableUrl),
-  getData(PATHS.overlaySettings)
- ]);
+ const [teams,mode,casters,pointUrl,settings]=
+  await Promise.all([
+   getData(PATHS.teams),
+   getData(PATHS.screenMode),
+   getData(PATHS.casterDesk),
+   getData(PATHS.pointTableUrl),
+   getData(PATHS.overlaySettings)
+  ]);
+
  renderTeams(teams);
  renderCasters(casters);
  renderSettings(settings);
@@ -514,5 +768,6 @@ async function refreshOverlay(){
 refreshOverlay();
 setInterval(refreshOverlay,2000);
 </script>
+
 </body>
 </html>
